@@ -1,0 +1,28 @@
+{
+  "counts": {
+    "lepidic": 1176,
+    "acinar": 1638,
+    "papillary": 1202,
+    "micropapillary": 564,
+    "solid": 2555
+  },
+  "rejected": {
+    "purity": 771,
+    "tissue": 401,
+    "blur": 0,
+    "cap": 0,
+    "tumor": 35692,
+    "excluded": 67
+  },
+  "n_rois": 731,
+  "patch": 256,
+  "stride": 256,
+  "stride_rare": 128,
+  "rare_classes": [
+    "micropapillary"
+  ],
+  "min_tumor_purity": 0.9,
+  "min_tumor_fraction": 0.3,
+  "source_mpp": null,
+  "target_mpp": 0.5
+}

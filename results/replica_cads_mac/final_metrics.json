@@ -1,0 +1,190 @@
+{
+  "fid": 18.308318577411796,
+  "kid": 0.013397451490163803,
+  "precision": 0.7843839541547278,
+  "recall": 0.6468481375358166,
+  "density": 0.7535100286532952,
+  "coverage": 0.795487106017192,
+  "dcr_ratio": 1.0386069902231547,
+  "dcr_gen": 11.044265747070312,
+  "dcr_real_holdout": 10.633729457855225,
+  "n_real": 7135,
+  "n_gen": 2792,
+  "n_prdc": 2792,
+  "floor_real_vs_real": {
+    "fid": 6.734352492328128,
+    "kid": -2.5041503249667585e-05,
+    "n": 2792,
+    "n_ref": 4343
+  },
+  "fd_pathology": 18.130096029178432,
+  "kid_pathology": 0.03293839777376318,
+  "floor_pathology": {
+    "fid": 1.2732981522219546,
+    "kid": 1.239988362438453e-05,
+    "n": 2792,
+    "n_ref": 4343
+  },
+  "dcr_ratio_pathology": 1.4472971236319938,
+  "per_class": {
+    "lepidic": {
+      "fid": 44.8831046921334,
+      "kid": 0.03463410213589668,
+      "precision": 0.802,
+      "recall": 0.702,
+      "n_real": 1176,
+      "n_gen": 1000,
+      "floor": {
+        "fid": 27.78999476679394,
+        "kid": -0.0001681331777945161,
+        "n": 588,
+        "n_ref": 588
+      },
+      "kid_pathology": 0.0451595850155325
+    },
+    "acinar": {
+      "fid": 29.155378831083368,
+      "kid": 0.014098198153078556,
+      "precision": 0.776,
+      "recall": 0.615,
+      "n_real": 1638,
+      "n_gen": 1000,
+      "floor": {
+        "fid": 24.01395018443654,
+        "kid": 9.624924132367596e-05,
+        "n": 819,
+        "n_ref": 819
+      },
+      "kid_pathology": 0.036586912975772615
+    },
+    "papillary": {
+      "fid": 27.51107029452848,
+      "kid": 0.010561642237007618,
+      "precision": 0.805,
+      "recall": 0.7,
+      "n_real": 1202,
+      "n_gen": 1000,
+      "floor": {
+        "fid": 28.312170347322308,
+        "kid": -7.758065476082265e-05,
+        "n": 601,
+        "n_ref": 601
+      },
+      "kid_pathology": 0.03251047134511352
+    },
+    "micropapillary": {
+      "fid": 36.860284567037894,
+      "kid": 0.016018884256482124,
+      "precision": 0.7695035460992907,
+      "recall": 0.725177304964539,
+      "n_real": 564,
+      "n_gen": 1000,
+      "floor": {
+        "fid": 39.16603568791638,
+        "kid": -0.0009240289218723774,
+        "n": 282,
+        "n_ref": 282
+      },
+      "kid_pathology": 0.02972030261138232
+    },
+    "solid": {
+      "fid": 34.56897896563714,
+      "kid": 0.025940360501408577,
+      "precision": 0.755,
+      "recall": 0.639,
+      "n_real": 2555,
+      "n_gen": 1000,
+      "floor": {
+        "fid": 13.98337446939297,
+        "kid": -0.0001136987266363576,
+        "n": 1000,
+        "n_ref": 1555
+      },
+      "kid_pathology": 0.03800163341415761
+    }
+  },
+  "gallery_only": {
+    "fid": 35.10834552383534,
+    "kid": 0.013100084848701954,
+    "precision": 0.8548387096774194,
+    "recall": 0.7078853046594982,
+    "density": 0.875268817204301,
+    "coverage": 0.8906810035842294,
+    "dcr_ratio": 1.0360070091554257,
+    "dcr_gen": 11.016618251800537,
+    "dcr_real_holdout": 10.633729457855225,
+    "n_real": 7135,
+    "n_gen": 558,
+    "n_prdc": 558,
+    "floor_real_vs_real": {
+      "fid": 22.656861694947565,
+      "kid": -5.6605185818625614e-05,
+      "n": 558,
+      "n_ref": 6577
+    },
+    "fd_pathology": 21.49757283043745,
+    "kid_pathology": 0.033212093834082565,
+    "floor_pathology": {
+      "fid": 4.696936384119425,
+      "kid": -2.6137765030459566e-05,
+      "n": 558,
+      "n_ref": 6577
+    },
+    "dcr_ratio_pathology": 1.4456168158487221
+  },
+  "winner": "unet_fm",
+  "nfe": 50,
+  "guidance": 1.25,
+  "guidance_t_max": 1.0,
+  "autoguidance": true,
+  "sampler_options": {
+    "cads": [
+      0.5,
+      0.9,
+      0.15
+    ]
+  },
+  "guidance_sweep_ranks": {},
+  "vae_floor": {
+    "n": 2000,
+    "decoders": {
+      "base": {
+        "id": "stabilityai/sd-vae-ft-mse",
+        "psnr_mean": 24.588538064956666,
+        "ssim_mean": 0.5981592271063063,
+        "fid_recon_vs_real": 21.42205058035256,
+        "kid_recon_vs_real": 0.016987696290016174
+      },
+      "alt": {
+        "id": "StonyBrook-CVLab/sd-vae-ft-ema-path",
+        "psnr_mean": 23.404110605239868,
+        "ssim_mean": 0.5572919419833592,
+        "fid_recon_vs_real": 16.637658846138265,
+        "kid_recon_vs_real": 0.01096482202410698
+      }
+    },
+    "psnr_mean": 23.404110605239868,
+    "ssim_mean": 0.5572919419833592,
+    "fid_recon_vs_real": 16.637658846138265,
+    "kid_recon_vs_real": 0.01096482202410698,
+    "decoder": "StonyBrook-CVLab/sd-vae-ft-ema-path"
+  },
+  "class_counts_real": {
+    "lepidic": 1176,
+    "acinar": 1638,
+    "papillary": 1202,
+    "micropapillary": 564,
+    "solid": 2555
+  },
+  "profile": {
+    "peak_vram_train_gb": 7.18,
+    "peak_vram_infer_gb": 10.67,
+    "params_M": 42.85,
+    "train_img_per_s": 149.7193718158271,
+    "sampling": {
+      "10": {
+        "img_per_s": 3.4942533308078407
+      }
+    }
+  }
+}

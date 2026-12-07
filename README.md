@@ -1,0 +1,228 @@
+# Generación de parches histológicos de adenocarcinoma pulmonar (LUAD)
+
+Trabajo de la asignatura **Aceleradores (APMD)**, ejercicio «Patrones histopatológicos en LUAD».
+
+**En una frase:** entrenamos desde cero, en una GPU T4 gratuita, un modelo que dibuja parches de tejido pulmonar
+teñido con H&E (256×256 px) del patrón de crecimiento que se le pida: **lepídico, acinar, papilar, micropapilar o
+sólido**.
+
+![Parches reales y sintéticos](docs/figures/fig_real_vs_sintetico.png)
+
+*Parches reales (izquierda) y generados por el modelo (derecha), elegidos al azar, una fila por patrón.*
+
+## Por dónde empezar
+
+| si quiere… | vaya a… |
+|---|---|
+| leer qué hicimos y qué salió | [`docs/informe_final.pdf`](docs/informe_final.pdf) (6 páginas) |
+| ver el código | [`LUAD_generative_patches.ipynb`](LUAD_generative_patches.ipynb): un solo notebook que lo hace todo |
+| comprobar en 5 minutos que el código funciona | apartado [Prueba rápida](#1-prueba-rápida-sin-gpu-y-sin-datos-unos-5-minutos) de este README |
+| repetir el entrenamiento completo | apartado [Ejecución completa](#2-ejecución-completa-gpu-t4-unas-8-horas) |
+| repetir un experimento concreto del informe | [`docs/reproducir.md`](docs/reproducir.md) |
+| ver las cifras tal como salieron | carpeta [`results/`](results/) (archivos JSON) |
+
+## Qué hace el código, paso a paso
+
+Todo está en el notebook, en este orden:
+
+| paso | qué hace | por qué |
+|---|---|---|
+| 1. Recortar parches | Recorre las 731 regiones anotadas de ANORAK y se queda con los recortes de 256 px en los que casi todo el tumor es de un solo patrón. Salen **7 135 parches**. | El modelo necesita ejemplos «puros» de cada patrón. |
+| 2. Comprimir | Pasa cada parche por un autoencoder ya entrenado (el de Stable Diffusion), que lo convierte en una imagen pequeña de 32×32 con 4 canales. Se hace una sola vez y se guarda. | Entrenar sobre la versión comprimida es mucho más rápido que sobre píxeles: es la decisión que más acelera. |
+| 3. Piloto | Entrena 12 minutos cada una de cuatro combinaciones (dos redes × dos formas de entrenar) y las compara. | Elegir con datos, a igual tiempo de GPU, qué merece el entrenamiento largo. |
+| 4. Entrenamiento | Entrena 6,5 horas la combinación ganadora. Guarda un punto de control cada 10 minutos y, si la sesión se corta, continúa donde iba. | El presupuesto es una T4 gratuita con sesiones limitadas. |
+| 5. Generar | Pide al modelo parches de cada patrón y los descomprime a imagen. | Es el resultado: la galería. |
+| 6. Evaluar | Calcula las métricas del enunciado comparando los parches generados con los reales. | Saber si se cumplen los objetivos. |
+| 7. Comprobaciones extra | Mira si los parches generados sirven para entrenar un clasificador, si el modelo copia parches reales, y cuánto tarda cada parte. | Utilidad, memorización y *profiling*. |
+
+El modelo que entregamos es una red convolucional de tipo **UNet** (42,9 millones de parámetros) entrenada con
+***flow matching***, la técnica que usan los generadores de imagen actuales (Stable Diffusion 3, FLUX). La otra red
+que probamos es un transformer (**DiT**), que con tan pocos datos salió peor.
+
+## Resultados frente a los objetivos del enunciado
+
+Métricas con 2 792 parches generados frente a los 7 135 reales:
+
+| métrica | qué mide | obtenido | objetivo | ¿se cumple? |
+|---|---|---|---|---|
+| FID | parecido global entre generados y reales (menor es mejor) | **17,2** | < 25 | sí |
+| precision | fracción de generados que parecen reales | **0,81** | > 0,75 | sí |
+| recall | fracción de la variedad real que el modelo llega a cubrir | 0,585 | > 0,65 | **no** |
+| DCR | si copia parches de entrenamiento (1 = no copia) | **1,02** | ≈ 1 | sí |
+
+Se cumplen **tres de los cuatro objetivos**. El recall es el que falla, y le dedicamos buena parte del trabajo:
+
+| forma de generar (mismo modelo) | FID | precision | recall | patrón correcto |
+|---|---|---|---|---|
+| la que entregamos | 17,2 | 0,81 | 0,585 | 97 % |
+| alternativa A (*autoguidance*), 2 repeticiones | 15,6 | 0,80 | 0,64 | 89 % |
+| alternativa B (A + ruido en la etiqueta), 3 repeticiones | 18,5 | 0,78 | 0,66 ± 0,02 | 86 % |
+| *referencia: parches reales frente a otros reales* | – | 0,78 | 0,80 | 92 % |
+
+«Patrón correcto» es el porcentaje de parches generados que un clasificador entrenado solo con parches reales
+reconoce como el patrón que se pidió. Lo que encontramos:
+
+- **Se puede subir el recall hasta rozar el objetivo, pero se paga.** Las alternativas A y B generan parches más
+  variados, y parte de esa variedad son parches que ya no se reconocen como su patrón (el acinar baja del 91 % al
+  72 %). Por eso entregamos la primera forma, que es la de etiquetas fiables, y no damos el recall por cumplido.
+- **El recall tiene techo.** Comparando parches reales con otros parches reales la misma métrica da 0,80, no 1. Y solo
+  por comprimir y descomprimir parches reales, sin generar nada, baja a 0,76.
+
+Otros resultados (todos explicados en el informe):
+
+| pregunta | respuesta |
+|---|---|
+| ¿Qué red y qué entrenamiento funcionan mejor con pocos datos? | La UNet con *flow matching*. Llega en 63 minutos a la calidad que el transformer alcanza en 259. |
+| ¿Sirven los parches generados para entrenar un clasificador? | Como aumento general sí: la exactitud sube de 0,823 a 0,853. Para suplir un patrón escaso (micropapilar) no: resultado negativo. |
+| ¿Copia el modelo los parches de entrenamiento? | No encontramos copias. |
+| ¿Dónde se va el tiempo? (*profiling* en T4) | Entrenar: 158 imágenes/s y 7,2 GB de memoria; la precisión mixta (FP16) casi duplica la velocidad. Generar: 2,8 imágenes/s, y la mitad de ese tiempo es descomprimir, no la red. |
+
+![Curvas de entrenamiento](docs/figures/fig_curvas_kid.png)
+
+## Dónde está cada cosa que se evalúa
+
+| criterio del enunciado | dónde verlo |
+|---|---|
+| Fidelidad y variedad (FID, precision, recall, DCR) | informe, apartado 5.3; cifras en `results/final_metrics.json` y `results/operating_points.json` |
+| Reproducibilidad | este README, [`docs/reproducir.md`](docs/reproducir.md), semillas fijas y prueba rápida |
+| *Profiling* en GPU | informe, apartado 5.7; cifras en `results/profiling_t4.json` y `results/final_metrics.json` |
+| Galería de parches generados | figura de arriba y archivos descargables (ver [Modelo y galería](#modelo-entrenado-y-galería)) |
+
+## Cómo ejecutarlo
+
+El notebook tiene una sola celda de texto y el resto es código normal de Python, sin órdenes especiales de Jupyter,
+así que también se puede ejecutar como script (`jupyter nbconvert --to script LUAD_generative_patches.ipynb`).
+Todas las opciones están en un diccionario `CFG` al principio; no hay que tocar nada más.
+
+### 1. Prueba rápida (sin GPU y sin datos, unos 5 minutos)
+
+Recorre todos los pasos con imágenes inventadas y modelos diminutos. No da resultados con sentido: sirve para
+comprobar que el código funciona de principio a fin.
+
+```bash
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+jupyter nbconvert --to script LUAD_generative_patches.ipynb
+sed -i.bak 's/"SMOKE_TEST": False/"SMOKE_TEST": True/' LUAD_generative_patches.py
+python LUAD_generative_patches.py
+rm LUAD_generative_patches.py LUAD_generative_patches.py.bak
+```
+
+Tiene que acabar sin errores y haber impreso la tabla `RESULTADOS FINALES`. En un Mac con Apple Silicon conviene
+forzar la CPU: `LUAD_DEVICE=cpu python LUAD_generative_patches.py`.
+
+### 2. Ejecución completa (GPU T4, unas 8 horas)
+
+Hace falta `trainset.zip`, el archivo de datos de ANORAK del enunciado (no se incluye en el repositorio).
+
+| dónde | qué hay que hacer |
+|---|---|
+| Kaggle | Subir `trainset.zip` como *dataset* privado, añadirlo al notebook, activar GPU T4 e internet y ejecutar todo. |
+| Google Colab | Subir `trainset.zip` a Drive, poner su ruta en `CFG["DATA_PATH"]` y ejecutar todo. |
+| Ordenador propio con GPU | Dejar `trainset.zip` junto al notebook y ejecutarlo; escribe en `./work` y `./output_local`. |
+
+Con la configuración por defecto hace el piloto (48 min), entrena 390 min el modelo ganador y lo evalúa. Si la
+sesión se corta, en Colab o en local basta volver a ejecutar; en Kaggle hay que pasarle la salida anterior (está
+explicado en [`docs/reproducir.md`](docs/reproducir.md)). Las semillas son fijas (`SEED = 1234`).
+
+### 3. Experimentos concretos del informe
+
+Cada experimento es el mismo notebook con alguna opción de `CFG` cambiada. La orden exacta de cada uno, y los
+scripts de diagnóstico aparte, están en [`docs/reproducir.md`](docs/reproducir.md).
+
+## Modelo entrenado y galería
+
+Los archivos grandes no caben en git y están en la [release `modelo-v1`](../../releases/tag/modelo-v1):
+
+| archivo | contenido |
+|---|---|
+| `generator_unet_fm_ema.zip` | el modelo entregado, listo para cargar |
+| `gallery_unet_fm.zip` | galería: 200 parches generados por patrón |
+| `generator_dit_fm_repa_ema.zip` | el transformer con el que se compara |
+| `results.zip` | copia de las cifras |
+
+```python
+from diffusers import UNet2DModel
+unet = UNet2DModel.from_pretrained("generator_unet_fm_ema")   # carpeta descomprimida
+```
+
+## Cómo está organizado el repositorio
+
+```
+.
+├── LUAD_generative_patches.ipynb   # el notebook: todo el trabajo, de los datos a las métricas
+├── README.md                       # este documento
+├── requirements.txt                # librerías necesarias
+├── docs/
+│   ├── informe_final.pdf           # el informe (fuente en informe_final.md)
+│   ├── reproducir.md               # orden exacta de cada experimento del informe
+│   ├── analisis_dataset.md         # cómo es ANORAK: etiquetas y recuentos
+│   └── figures/                    # figuras del informe
+├── results/                        # las cifras, en JSON, tal como las escribió el notebook
+│   ├── repa/                       # el transformer (DiT) con REPA
+│   ├── piloto/                     # piloto de seis configuraciones
+│   ├── control_dit_mac/            # transformer sin REPA (ejecución parcial)
+│   ├── replica_cads_mac/           # repeticiones de la alternativa B
+│   └── replica_autoguidance_mac/   # repetición de la alternativa A
+└── tools/                          # utilidades
+    ├── make_notebook.py            # genera el notebook y sus variantes
+    ├── make_figures.py, make_grid.py, build_pdf.py     # figuras e informe
+    ├── diagnostico_recall.py, diagnostico_vae.py       # estudios sobre el recall
+    ├── coherencia_etiqueta.py      # porcentaje de «patrón correcto»
+    ├── profiling_t4.py             # medición de tiempos en la GPU
+    └── kaggle_run.sh               # lanzar el notebook en Kaggle desde la terminal
+```
+
+Archivos principales de `results/`:
+
+| archivo | qué contiene |
+|---|---|
+| `final_metrics.json` | métricas del modelo entregado, globales y por patrón, y *profiling* |
+| `operating_points.json` | las distintas formas de generar, evaluadas con el conjunto grande |
+| `coherencia_etiqueta_*.json` | «patrón correcto» de cada forma de generar |
+| `pilot_results.json` | el piloto de 12 minutos |
+| `full_training.json` | curvas del entrenamiento largo |
+| `diagnostic_utility.json`, `ablations.json` | utilidad para un clasificador, memorización y otras comprobaciones |
+| `vae_floor.json`, `diagnostico_vae.json`, `diagnostico_recall.json` | cuánto se pierde al comprimir y qué da la métrica con datos reales |
+| `profiling_t4.json` | desglose de tiempos en la T4 |
+| `env_info.json` | versiones de las librerías con las que se ejecutó |
+
+## Pequeño glosario
+
+| término | significado |
+|---|---|
+| parche | recorte cuadrado de 256 px de una imagen de tejido |
+| H&E | hematoxilina y eosina, la tinción habitual en anatomía patológica |
+| latente | versión comprimida de un parche (32×32×4) sobre la que trabaja el modelo |
+| VAE | el autoencoder que comprime y descomprime; lo usamos ya entrenado |
+| UNet / DiT | las dos redes generadoras que comparamos: convolucional y transformer |
+| *flow matching* / DDPM | las dos formas de entrenar un generador que comparamos |
+| guía (*guidance*) | ajuste al generar que hace que el modelo siga más o menos la etiqueta pedida |
+| *autoguidance*, CADS | dos variantes de la guía que dan más variedad (alternativas A y B) |
+| REPA | ayuda al transformer haciéndole imitar a un modelo de patología ya entrenado (Phikon-v2) |
+| FID, KID | distancias entre el conjunto de generados y el de reales; menor es mejor |
+| precision / recall | calidad (los generados parecen reales) / variedad (se cubre lo que hay en los reales) |
+| DCR | distancia al parche real más cercano, relativa a la de parches reales no vistos; ≈ 1 indica que no copia |
+| suelo real-vs-real | lo que da una métrica al comparar reales con reales: el mejor valor alcanzable |
+| ROI | cada una de las 731 regiones anotadas de ANORAK |
+| *profiling* | medir tiempo, memoria y uso de la GPU |
+
+## Limitaciones
+
+- El recall (0,585) no llega al objetivo de 0,65 con etiquetas fiables; la forma de generar que lo roza
+  (0,66 ± 0,02) mezcla patrones, sobre todo en el acinar.
+- Las métricas comparan con los mismos parches con los que se entrenó; no hay un conjunto reservado.
+- El generador ha visto los parches que luego sirven de test al clasificador del estudio de utilidad, así que esa
+  mejora es optimista.
+- La separación entre entrenamiento y test es por región (ROI), no por paciente.
+- Ningún patólogo ha revisado los parches generados.
+
+## Datos y referencias
+
+**ANORAK** (Pan et al., *Nature Cancer* 2024; Zenodo 10016027, uso académico): 731 regiones H&E anotadas píxel a
+píxel. Parches por patrón tras el recorte: sólido 2 555, acinar 1 638, papilar 1 202, lepídico 1 176 y micropapilar
+564. Más detalle en [`docs/analisis_dataset.md`](docs/analisis_dataset.md).
+
+Las 28 referencias completas están en el informe. Las más directas: Pan et al. 2024 (ANORAK); Lipman et al. 2023
+(*flow matching*); Peebles y Xie 2023 (DiT); Esser et al. 2024 (Stable Diffusion 3); Yu et al. 2025 (REPA); Filiot
+et al. 2024 (Phikon-v2); Karras et al. 2024 (*autoguidance*); Sadat et al. 2024 (CADS); Parmar et al. 2022 (clean-fid).

@@ -1,0 +1,24 @@
+{
+  "n": 7135,
+  "decoders": {
+    "base": {
+      "id": "stabilityai/sd-vae-ft-mse",
+      "psnr_mean": 24.556541739064826,
+      "ssim_mean": 0.5963307357155154,
+      "fid_recon_vs_real": 15.68809969723742,
+      "kid_recon_vs_real": 0.016365569084882736
+    },
+    "alt": {
+      "id": "StonyBrook-CVLab/sd-vae-ft-ema-path",
+      "psnr_mean": 23.372737607307673,
+      "ssim_mean": 0.5553290579351075,
+      "fid_recon_vs_real": 11.815598202877425,
+      "kid_recon_vs_real": 0.011523430235683918
+    }
+  },
+  "psnr_mean": 23.372737607307673,
+  "ssim_mean": 0.5553290579351075,
+  "fid_recon_vs_real": 11.815598202877425,
+  "kid_recon_vs_real": 0.011523430235683918,
+  "decoder": "StonyBrook-CVLab/sd-vae-ft-ema-path"
+}

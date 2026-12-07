@@ -1,0 +1,65 @@
+# Cómo se hizo cada ejecución del informe
+
+Este documento es para quien quiera repetir un experimento concreto. Para una primera lectura basta el
+[README](../README.md). Todas las órdenes se lanzan desde la raíz del repositorio.
+
+## 1. Las ejecuciones del informe
+
+Cada experimento es una variante del mismo notebook, generada con `--set` (antes, `mkdir -p work`):
+
+| experimento | orden |
+|---|---|
+| Modelo entregado (UNet + FM, 390 min) | `python tools/make_notebook.py` |
+| Su evaluación completa: barrido de guía, autoguidance, utilidad y ablaciones | `python tools/make_notebook.py --set RUN_PILOT=False --set RUN_ABLATIONS=True --set AUTOGUIDANCE_MINUTES=12.0 --set "PREV_OUTPUT='auto'" --out work/unet_eval.ipynb` |
+| DiT + FM + REPA (390 min) | `python tools/make_notebook.py --set "MODEL='dit'" --set REPA=True --set DIT_BLOCK_LABEL_DROPOUT=True --set RUN_PILOT=False --out work/repa.ipynb` |
+| Control DiT + FM sin REPA | igual que el anterior con `--set REPA=False --set FULL_MAX_STEPS=54000` |
+| Piloto de seis configuraciones | `python tools/make_notebook.py --set "MODEL='dit'" --set REPA=True --set DIT_BLOCK_LABEL_DROPOUT=True --set RUN_UTILITY=False --set FULL_MINUTES=1.0 --set "GUIDANCE_SWEEP=()" --set EVAL_GEN_PER_CLASS=200 --set "PILOT_EXTRA_ARMS=(('dit_fm_sin_dropout','dit','fm',False,False),('dit_fm_repa','dit','fm',True,True))" --out work/piloto.ipynb` |
+
+| Puntos de muestreo con N completo (tabla 3 del informe) | `python tools/make_notebook.py --set RUN_PILOT=False --set RUN_UTILITY=False --set RUN_ABLATIONS=False --set "GUIDANCE_SWEEP=()" --set AUTOGUIDANCE_MINUTES=12.0 --set OP_GEN_PER_CLASS=1000 --set "PREV_OUTPUT='auto'" --set "OPERATING_POINTS=(('auto1.25',1.25,1.0,True),('auto1.5',1.5,1.0,True),('cfg2.0_t0.75',2.0,0.75,False),('cfg1.5_t0.75',1.5,0.75,False))" --out work/puntos.ipynb` |
+
+Cada punto de `OPERATING_POINTS` es `(nombre, escala, t_max, usa_autoguidance)` y admite un quinto elemento con
+opciones del muestreador: `{"solver": "sde", "sde_noise": 1.0}` (Euler–Maruyama en vez de la EDO),
+`{"cads": (0.3, 0.9, 0.15)}` (ruido en el embedding de clase al principio de la trayectoria) y
+`{"decoder": "base"}` o `{"decoder": 0.9}` (decoder original, o mezcla de pesos de los dos decoders) y
+`{"seed": 1}` (otra semilla, para repetir un punto). El resultado se escribe en `results/operating_points.json`,
+junto con la precision y el recall entre dos mitades de reales. Las imágenes de cada punto se borran al evaluarlo;
+con `OP_KEEP_IMAGES=True` se conservan en `work/op/<nombre>` (hacen falta para `tools/coherencia_etiqueta.py`).
+`FINAL_POINT=(escala, t_max, usa_autoguidance)` fija a mano el punto de la evaluación final y de la galería, y
+`LR_DECAY_START` activa un decaimiento coseno de la tasa de aprendizaje a partir de ese paso. Una ejecución de este
+tipo vuelve a escribir `final_metrics.json` y la galería en su propia salida; las cifras del modelo entregado son las
+de `results/` de este repositorio.
+
+`PREV_OUTPUT='auto'` hace que un notebook de Kaggle continúe a partir de la salida de otro (se le pasa como fuente
+con `K_SOURCES` en `tools/kaggle_run.sh`), para separar el entrenamiento largo de la evaluación sin pasar de las
+12 horas por sesión. El entrenamiento y la evaluación del modelo entregado se hicieron así, en dos sesiones.
+
+Dos notas para quien lo repita: el entrenamiento se corta por tiempo (`FULL_MINUTES`), así que el número exacto de
+pasos depende de la GPU (para repetir los mismos pasos que nosotros, `--set FULL_MAX_STEPS=54742 --set FULL_MINUTES=9999`);
+y el control sin REPA se ejecutó en un Mac (MPS) y quedó incompleto, con su curva parcial
+en `results/control_dit_mac/`.
+
+## 2. Diagnósticos aparte
+
+Cuatro scripts pequeños, fuera del notebook, que solo necesitan los parches ya extraídos o ni eso:
+
+```bash
+# precision/recall entre reales segun N, recall por patron, cobertura por ROI, color, suelo de FID segun N
+python tools/diagnostico_recall.py <carpeta_reales> <carpeta_galeria> results/diagnostico_recall.json
+# cuanta precision y recall se pierden solo por pasar por el VAE, con cada decoder y con mezclas de los dos
+python tools/diagnostico_vae.py <carpeta_reales> results/diagnostico_vae.json 2000
+# que fraccion de los sinteticos de una carpeta reconoce como su patron una sonda lineal sobre Phikon-v2
+python tools/coherencia_etiqueta.py <carpeta_reales> <carpeta_sinteticos> results/coherencia_etiqueta_<punto>.json
+# desglose de tiempos en la GPU (paso de entrenamiento, FP16/FP32, lote, decoder); no necesita datos
+python tools/profiling_t4.py results/profiling_t4.json
+```
+
+Las carpetas tienen una subcarpeta por patrón (`work/real_eval` la crea el notebook; la galería está en la release).
+
+## 3. Figuras e informe
+
+```bash
+python tools/make_figures.py --run "UNet + FM=results" --run "DiT + FM + REPA=results/repa" \
+    --run "DiT + FM (control, parcial)=results/control_dit_mac" --out docs/figures
+python tools/make_grid.py <carpeta_parches_reales> <carpeta_galeria> docs/figures/fig_real_vs_sintetico.png
+pip install xhtml2pdf markdown pypdf && python tools/build_pdf.py
+```

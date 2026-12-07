@@ -1,0 +1,11 @@
+{
+  "ranks": {
+    "unet_ddpm": 2.75,
+    "unet_fm": 1.25,
+    "dit_ddpm": 5.5,
+    "dit_fm": 2.5,
+    "dit_fm_sin_dropout": 3.5,
+    "dit_fm_repa": 5.5
+  },
+  "winner": "unet_fm"
+}

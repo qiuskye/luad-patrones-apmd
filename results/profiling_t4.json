@@ -1,0 +1,156 @@
+{
+  "gpu": "Tesla T4",
+  "torch": "2.11.0+cu130",
+  "paso_desglosado": {
+    "lote": 64,
+    "fp16": true,
+    "channels_last": false,
+    "cudnn_benchmark": false,
+    "img_por_s": 168.32188525040405,
+    "ms_por_paso": 380.22387822469074,
+    "vram_asignada_GB": 3.5317158699035645,
+    "vram_reservada_GB": 3.83984375,
+    "potencia_W": 66.97571428571429,
+    "uso_gpu_pct": 96.9047619047619,
+    "muestras": 21,
+    "ms_por_etapa": {
+      "forward": 130.85790475209555,
+      "backward": 218.00290743509927,
+      "optimizador": 20.07304032643636,
+      "ema": 11.115638415018717
+    }
+  },
+  "entrenamiento": [
+    {
+      "lote": 64,
+      "fp16": true,
+      "channels_last": false,
+      "cudnn_benchmark": false,
+      "img_por_s": 168.4216676348797,
+      "ms_por_paso": 379.99861240386963,
+      "vram_asignada_GB": 3.5349202156066895,
+      "vram_reservada_GB": 3.91015625,
+      "potencia_W": 66.81142857142856,
+      "uso_gpu_pct": 99.42857142857143,
+      "muestras": 21
+    },
+    {
+      "lote": 64,
+      "fp16": false,
+      "channels_last": false,
+      "cudnn_benchmark": false,
+      "img_por_s": 91.38013850636673,
+      "ms_por_paso": 700.371011098226,
+      "vram_asignada_GB": 4.269185543060303,
+      "vram_reservada_GB": 5.076171875,
+      "potencia_W": 66.05473684210524,
+      "uso_gpu_pct": 100.0,
+      "muestras": 38
+    },
+    {
+      "lote": 64,
+      "fp16": true,
+      "channels_last": true,
+      "cudnn_benchmark": false,
+      "img_por_s": 144.12470659856498,
+      "ms_por_paso": 444.05988057454425,
+      "vram_asignada_GB": 3.520711898803711,
+      "vram_reservada_GB": 3.904296875,
+      "potencia_W": 67.13708333333334,
+      "uso_gpu_pct": 99.5,
+      "muestras": 24
+    },
+    {
+      "lote": 64,
+      "fp16": true,
+      "channels_last": false,
+      "cudnn_benchmark": true,
+      "img_por_s": 167.80045884821618,
+      "ms_por_paso": 381.40539328257245,
+      "vram_asignada_GB": 3.532653331756592,
+      "vram_reservada_GB": 4.17578125,
+      "potencia_W": 66.58904761904762,
+      "uso_gpu_pct": 99.47619047619048,
+      "muestras": 21
+    },
+    {
+      "lote": 64,
+      "fp16": true,
+      "channels_last": true,
+      "cudnn_benchmark": true,
+      "img_por_s": 148.1547571181745,
+      "ms_por_paso": 431.9807291030884,
+      "vram_asignada_GB": 3.532033920288086,
+      "vram_reservada_GB": 4.025390625,
+      "potencia_W": 66.86791666666666,
+      "uso_gpu_pct": 99.41666666666667,
+      "muestras": 24
+    },
+    {
+      "lote": 32,
+      "fp16": true,
+      "channels_last": false,
+      "cudnn_benchmark": false,
+      "img_por_s": 147.59193339578587,
+      "ms_por_paso": 216.8140172958374,
+      "vram_asignada_GB": 2.151062488555908,
+      "vram_reservada_GB": 2.33984375,
+      "potencia_W": 66.915,
+      "uso_gpu_pct": 99.0,
+      "muestras": 12
+    },
+    {
+      "lote": 128,
+      "fp16": true,
+      "channels_last": false,
+      "cudnn_benchmark": false,
+      "img_por_s": 175.47039344561273,
+      "ms_por_paso": 729.4677893320719,
+      "vram_asignada_GB": 6.27486515045166,
+      "vram_reservada_GB": 7.048828125,
+      "potencia_W": 68.15025,
+      "uso_gpu_pct": 99.675,
+      "muestras": 40
+    },
+    {
+      "lote": 256,
+      "fp16": true,
+      "channels_last": false,
+      "cudnn_benchmark": false,
+      "img_por_s": 181.66871740745339,
+      "ms_por_paso": 1409.1584046681721,
+      "vram_asignada_GB": 11.779902935028076,
+      "vram_reservada_GB": 12.939453125,
+      "potencia_W": 66.78423076923077,
+      "uso_gpu_pct": 99.84615384615384,
+      "muestras": 78
+    }
+  ],
+  "muestreo": {
+    "lote": 64,
+    "pasos": 50,
+    "evaluaciones_de_red": 100,
+    "red_s": 13.601515054702759,
+    "red_ms_por_evaluacion_e_imagen": 2.125236727297306,
+    "decoder_fp32_trozos8": {
+      "s": 11.984404802322388,
+      "vram_asignada_GB": 5.163665771484375,
+      "nan": false
+    },
+    "decoder_fp16_trozos8": {
+      "s": 4.841870307922363,
+      "vram_asignada_GB": 2.429043769836426,
+      "nan": false
+    },
+    "decoder_fp16_trozos32": {
+      "s": 4.912888765335083,
+      "vram_asignada_GB": 7.661089897155762,
+      "nan": false
+    },
+    "diferencia_fp16_vs_fp32_niveles_de_gris": 0.05905469134449959,
+    "guardar_png_s": 1.0490143299102783,
+    "img_por_s_red_mas_decoder_fp32": 2.501375770643926,
+    "fraccion_decoder_fp32": 0.46839843434559264,
+    "img_por_s_red_mas_decoder_fp16": 3.4700787703375635
+  }
+}

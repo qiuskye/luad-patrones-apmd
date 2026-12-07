@@ -1,0 +1,10 @@
+{
+  "python": "3.13.16",
+  "torch": "2.11.0+cu130",
+  "diffusers": "0.42.0",
+  "cuda": "13.0",
+  "device": "Tesla T4",
+  "vram_gb": 14.6,
+  "seed": 1234,
+  "timestamp": "2026-12-06 01:10:15"
+}

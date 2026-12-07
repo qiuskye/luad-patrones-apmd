@@ -1,0 +1,18 @@
+# Versiones minimas. Ejecuciones del informe (Kaggle): Python 3.13, torch 2.11, diffusers 0.42 (results/env_info.json).
+# Prueba de humo validada en local con Python 3.12, torch 2.15 y diffusers 0.43.
+# En Google Colab torch/torchvision ya vienen instalados; el notebook instala el resto.
+torch>=2.3
+torchvision>=0.18
+diffusers>=0.30
+transformers>=4.40
+clean-fid>=0.1.35
+prdc>=0.2
+scipy>=1.11
+h5py>=3.10
+scikit-learn>=1.4
+numpy>=1.26
+pillow>=10.0
+matplotlib>=3.8
+tqdm>=4.66
+nbformat>=5.9
+nbconvert>=7.10

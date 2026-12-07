@@ -1,0 +1,30 @@
+# datos y salidas pesadas
+data/
+work/
+output_local*/
+*.zip
+*.pt
+*.pth
+*.mat
+latents/
+checkpoints/
+gallery/
+
+# entorno
+venv/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# material de la asignatura y basura del sistema
+*.pdf
+!docs/informe_final.pdf
+*:Zone.Identifier
+.DS_Store
+
+# datos del profesor
+data/
+fig5b_*.txt
+MetaData_*.csv
+kaggle_out/
