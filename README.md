@@ -10,6 +10,17 @@ sólido**.
 
 *Parches reales (izquierda) y generados por el modelo (derecha), elegidos al azar, una fila por patrón.*
 
+## Lo más importante, en medio minuto
+
+| | |
+|---|---|
+| **Qué entregamos** | Un notebook que hace todo el recorrido (datos → modelo → métricas), el modelo entrenado, una galería de 1 000 parches generados y un informe de 6 páginas. |
+| **Con qué presupuesto** | 7 135 parches y una GPU T4 gratuita: 6,5 horas de entrenamiento, unas 30 horas de T4 en total contando todos los experimentos. |
+| **Objetivos del enunciado** | Se cumplen **tres de cuatro**: FID 17,2 (< 25), precision 0,81 (> 0,75) y DCR 1,02 (≈ 1). El recall se queda en 0,585 (> 0,65). |
+| **Por qué no decimos que cumplimos el cuarto** | Encontramos una forma de generar que llega a recall 0,66, pero comprobamos que lo consigue mezclando patrones (figura de abajo). Preferimos entregar parches con la etiqueta fiable y contar el intercambio. |
+| **Lo que medimos y no pedía el enunciado** | Qué valores dan las métricas con datos reales (el recall entre parches reales es 0,80, no 1), si los parches sirven para entrenar un clasificador (sí como aumento general, no para suplir un patrón escaso) y dónde se va el tiempo en la GPU. |
+| **Cómo comprobar que funciona** | Una prueba de 5 minutos en CPU, sin datos, recorre todo el código (más abajo). |
+
 ## Por dónde empezar
 
 | si quiere… | vaya a… |
@@ -58,6 +69,11 @@ Se cumplen **tres de los cuatro objetivos**. El recall es el que falla, y le ded
 | alternativa A (*autoguidance*), 2 repeticiones | 15,6 | 0,80 | 0,64 | 89 % |
 | alternativa B (A + ruido en la etiqueta), 3 repeticiones | 18,5 | 0,78 | 0,66 ± 0,02 | 86 % |
 | *referencia: parches reales frente a otros reales* | – | 0,78 | 0,80 | 92 % |
+
+![Recall frente a fidelidad a la etiqueta](docs/figures/fig_recall_vs_etiqueta.png)
+
+*Cada punto es una forma de generar con el mismo modelo. Hacia la derecha hay más variedad; hacia arriba, más parches
+con el patrón que se pidió. Ninguna forma de generar consigue las dos cosas.*
 
 «Patrón correcto» es el porcentaje de parches generados que un clasificador entrenado solo con parches reales
 reconoce como el patrón que se pidió. Lo que encontramos:
@@ -169,6 +185,7 @@ unet = UNet2DModel.from_pretrained("generator_unet_fm_ema")   # carpeta descompr
     ├── make_figures.py, make_grid.py, build_pdf.py     # figuras e informe
     ├── diagnostico_recall.py, diagnostico_vae.py       # estudios sobre el recall
     ├── coherencia_etiqueta.py      # porcentaje de «patrón correcto»
+    ├── fig_recall_etiqueta.py      # figura de recall frente a «patrón correcto»
     ├── profiling_t4.py             # medición de tiempos en la GPU
     ├── validar_fp16.py             # comprueba que descomprimir en FP16 da las mismas imágenes
     └── kaggle_run.sh               # lanzar el notebook en Kaggle desde la terminal
