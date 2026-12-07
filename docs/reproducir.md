@@ -25,7 +25,8 @@ opciones del muestreador: `{"solver": "sde", "sde_noise": 1.0}` (Euler–Maruyam
 junto con la precision y el recall entre dos mitades de reales. Las imágenes de cada punto se borran al evaluarlo;
 con `OP_KEEP_IMAGES=True` se conservan en `work/op/<nombre>` (hacen falta para `tools/coherencia_etiqueta.py`).
 `FINAL_POINT=(escala, t_max, usa_autoguidance)` fija a mano el punto de la evaluación final y de la galería, y
-`LR_DECAY_START` activa un decaimiento coseno de la tasa de aprendizaje a partir de ese paso. Una ejecución de este
+`LR_DECAY_START` activa un decaimiento coseno de la tasa de aprendizaje a partir de ese paso. `DECODE_FP16=True`
+decodifica el VAE en FP16 al generar (2,5 veces más rápido en la T4; por defecto FP32, que es lo usado en el informe). Una ejecución de este
 tipo vuelve a escribir `final_metrics.json` y la galería en su propia salida; las cifras del modelo entregado son las
 de `results/` de este repositorio.
 
@@ -40,7 +41,7 @@ en `results/control_dit_mac/`.
 
 ## 2. Diagnósticos aparte
 
-Cuatro scripts pequeños, fuera del notebook, que solo necesitan los parches ya extraídos o ni eso:
+Cinco scripts pequeños, fuera del notebook, que solo necesitan los parches ya extraídos o ni eso:
 
 ```bash
 # precision/recall entre reales segun N, recall por patron, cobertura por ROI, color, suelo de FID segun N
@@ -51,6 +52,8 @@ python tools/diagnostico_vae.py <carpeta_reales> results/diagnostico_vae.json 20
 python tools/coherencia_etiqueta.py <carpeta_reales> <carpeta_sinteticos> results/coherencia_etiqueta_<punto>.json
 # desglose de tiempos en la GPU (paso de entrenamiento, FP16/FP32, lote, decoder); no necesita datos
 python tools/profiling_t4.py results/profiling_t4.json
+# comprueba que decodificar el VAE en FP16 da las mismas imagenes que en FP32
+python tools/validar_fp16.py <salida>/latents/latents_p256_aug8_idx.pt results/validacion_fp16.json
 ```
 
 Las carpetas tienen una subcarpeta por patrón (`work/real_eval` la crea el notebook; la galería está en la release).

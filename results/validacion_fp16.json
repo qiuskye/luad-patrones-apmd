@@ -1,0 +1,11 @@
+{
+  "dispositivo": "mps",
+  "n": 512,
+  "no_numericos_fp16": false,
+  "diferencia_media_niveles": 0.04913812875747681,
+  "diferencia_maxima_niveles": 24.0,
+  "fraccion_pixeles_distintos": 0.047427814453840256,
+  "fraccion_pixeles_mas_de_1_nivel": 0.001137465238571167,
+  "fraccion_pixeles_mas_de_2_niveles": 0.00032488504075445235,
+  "psnr_fp16_vs_fp32_dB": 60.74504089355469
+}

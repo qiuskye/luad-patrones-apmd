@@ -75,7 +75,7 @@ Otros resultados (todos explicados en el informe):
 | ¿Qué red y qué entrenamiento funcionan mejor con pocos datos? | La UNet con *flow matching*. Llega en 63 minutos a la calidad que el transformer alcanza en 259. |
 | ¿Sirven los parches generados para entrenar un clasificador? | Como aumento general sí: la exactitud sube de 0,823 a 0,853. Para suplir un patrón escaso (micropapilar) no: resultado negativo. |
 | ¿Copia el modelo los parches de entrenamiento? | No encontramos copias. |
-| ¿Dónde se va el tiempo? (*profiling* en T4) | Entrenar: 158 imágenes/s y 7,2 GB de memoria; la precisión mixta (FP16) casi duplica la velocidad. Generar: 2,8 imágenes/s, y la mitad de ese tiempo es descomprimir, no la red. |
+| ¿Dónde se va el tiempo? (*profiling* en T4) | Entrenar: 158 imágenes/s y 7,2 GB de memoria; la precisión mixta (FP16) casi duplica la velocidad. Generar: 2,8 imágenes/s, y la mitad de ese tiempo es descomprimir, no la red; descomprimir en FP16 es 2,5 veces más rápido (opción `DECODE_FP16`). |
 
 ![Curvas de entrenamiento](docs/figures/fig_curvas_kid.png)
 
@@ -170,6 +170,7 @@ unet = UNet2DModel.from_pretrained("generator_unet_fm_ema")   # carpeta descompr
     ├── diagnostico_recall.py, diagnostico_vae.py       # estudios sobre el recall
     ├── coherencia_etiqueta.py      # porcentaje de «patrón correcto»
     ├── profiling_t4.py             # medición de tiempos en la GPU
+    ├── validar_fp16.py             # comprueba que descomprimir en FP16 da las mismas imágenes
     └── kaggle_run.sh               # lanzar el notebook en Kaggle desde la terminal
 ```
 
@@ -184,7 +185,7 @@ Archivos principales de `results/`:
 | `full_training.json` | curvas del entrenamiento largo |
 | `diagnostic_utility.json`, `ablations.json` | utilidad para un clasificador, memorización y otras comprobaciones |
 | `vae_floor.json`, `diagnostico_vae.json`, `diagnostico_recall.json` | cuánto se pierde al comprimir y qué da la métrica con datos reales |
-| `profiling_t4.json` | desglose de tiempos en la T4 |
+| `profiling_t4.json`, `validacion_fp16.json` | desglose de tiempos en la T4 y comprobación de la descompresión en FP16 |
 | `env_info.json` | versiones de las librerías con las que se ejecutó |
 
 ## Pequeño glosario
