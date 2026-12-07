@@ -74,3 +74,20 @@ python tools/make_figures.py --run "UNet + FM=results" --run "DiT + FM + REPA=re
 python tools/make_grid.py <carpeta_parches_reales> <carpeta_galeria> docs/figures/fig_real_vs_sintetico.png
 pip install xhtml2pdf markdown pypdf && python tools/build_pdf.py
 ```
+
+## Muestreo estocástico sobre autoguidance (7 de diciembre)
+
+El punto con recall 0,66 usa el mismo modelo y el mismo modelo guía, cambiando solo el integrador:
+
+```bash
+python tools/make_notebook.py --set RUN_PILOT=False --set "GUIDANCE_SWEEP=()" --set AUTOGUIDANCE_MINUTES=12.0 \
+  --set "FINAL_POINT=(1.25, 1.0, True, {'solver': 'sde'})" --set PREV_OUTPUT="'auto'" --out work/LUAD_sde.ipynb
+```
+
+- `results/confirmacion_sde_mac/operating_points.json`: dos semillas con 2 790 sintéticos (recall 0,665 y 0,657).
+- `results/confirmacion_sde_mac/cribado_operating_points.json`: las nueve variantes probadas antes con unas 1 000
+  imágenes (guía combinada `cfg_extra`, decoder mezclado, ruido inicial `noise_scale`, muestreo estocástico).
+- `results/barrido_cads_mac/operating_points.json`: ruido en la etiqueta con 0,10 y 0,05, y otra semilla de 0,15.
+- `results/evaluacion_autoguidance_mac/`: evaluación completa (utilidad, memorización, solvers) con autoguidance.
+- `results/analisis_utilidad.json` incluye todos estos conjuntos (fidelidad a la etiqueta, utilidad y cobertura).
+

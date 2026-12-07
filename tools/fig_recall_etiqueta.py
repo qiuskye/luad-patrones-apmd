@@ -1,4 +1,4 @@
-"""Figura del resultado principal: al cambiar la forma de generar, el recall sube y la fidelidad a la etiqueta baja.
+"""Figura del resultado principal: recall frente a fidelidad a la etiqueta segun la forma de generar.
 
 Cada punto es una forma de generar con el mismo modelo. Eje x: recall (2 790 sinteticos, media de las
 repeticiones que haya). Eje y: fraccion de sinteticos que una sonda lineal sobre Phikon-v2 asigna al patron pedido
@@ -42,6 +42,8 @@ POINTS = [  # etiqueta, color, fuentes del recall, conjunto en analisis_utilidad
     ("autoguidance 1,25\n+ ruido en la etiqueta", "#c0392b",
      [("operating_points.json", "auto1.25_cads0.15"), ("replica_cads_mac/final_metrics.json", None),
       ("replica_cads_mac/operating_points.json", "auto1.25_cads0.15_s1"), ("barrido_cads_mac/operating_points.json", "auto1.25_cads0.15_s2")], "ruido_etiqueta"),
+    ("autoguidance 1,25\n+ muestreo estocástico", "#2e8b57",
+     [("confirmacion_sde_mac/operating_points.json", "f_auto1.25_sde"), ("confirmacion_sde_mac/operating_points.json", "f_auto1.25_sde_s2")], "sde"),
 ]
 
 fig, ax = plt.subplots(figsize=(6.4, 4.2), dpi=200)
@@ -57,10 +59,11 @@ xs, ys = [], []
 for name, col, src, coh in POINTS:
     rec, c = recalls(*src), FID.get(coh)
     if not rec or c is None: continue
-    x, y = float(np.mean(rec)), c["patron"][0]; xs.append(x); ys.append(y)
+    x, y = float(np.mean(rec)), c["patron"][0]
+    if coh != "sde": xs.append(x); ys.append(y)        # la linea gris une solo los tres puntos del compromiso
     ax.errorbar(x, y, xerr=[[x - min(rec)], [max(rec) - x]] if len(rec) > 1 else None, fmt="o", ms=9, color=col, capsize=3, zorder=3)
     ax.annotate(name + (f"\n({len(rec)} repeticiones)" if len(rec) > 1 else ""), (x, y), textcoords="offset points",
-                xytext=(-10, 8) if x < 0.6 else (-12, -40) if x < 0.652 else (10, -30), ha="right" if x < 0.652 else "left", fontsize=8.5, color=col)
+                xytext=(-10, 8) if x < 0.6 else (-12, -40) if x < 0.652 else (12, 14) if coh == "sde" else (10, -30), ha="right" if x < 0.652 else "left", fontsize=8.5, color=col)
 order = np.argsort(xs); ax.plot(np.array(xs)[order], np.array(ys)[order], color="#bbb", lw=1, zorder=1)
 ax.set_xlim(0.50, 0.82); ax.set_ylim(0.79, 1.0); ax.set_yticks([0.80, 0.85, 0.90, 0.95, 1.0])
 ax.set_xlabel("recall (variedad cubierta)  →  mejor"); ax.set_ylabel("parches con el patrón pedido  →  mejor")
