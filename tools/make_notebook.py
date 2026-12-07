@@ -759,7 +759,7 @@ class Objective:
         return F.mse_loss(pred.float(), (noise - x0).float())
 
     @torch.no_grad()
-    def sample(self, model, y, nfe, guidance, generator=None, solver="euler", g_tmax=1.0, guide=None, sde_noise=1.0, cads=None):
+    def sample(self, model, y, nfe, guidance, generator=None, solver="euler", g_tmax=1.0, guide=None, sde_noise=1.0, cads=None, cfg_extra=None, noise_scale=1.0):
         """Genera latentes para las etiquetas y. Classifier-free guidance (Ho & Salimans 2022).
         solver="heun" (solo flow matching) corrige cada paso de Euler con una segunda evaluacion de la red:
         orden 2 a cambio de 2*nfe - 1 evaluaciones.
@@ -767,14 +767,17 @@ class Objective:
         (Euler-Maruyama, como en SiT, Ma et al. 2024): en cada paso quita ruido estimado y anade ruido nuevo,
         con g(t)^2 = sde_noise * t. El ultimo paso es determinista.
         cads=(tau1, tau2, s) activa CADS (Sadat et al. 2024): al principio del muestreo se anade ruido al
-        embedding de la etiqueta (todo ruido para t >= tau2, nada para t <= tau1) para ganar diversidad."""
+        embedding de la etiqueta (todo ruido para t >= tau2, nada para t <= tau1) para ganar diversidad.
+        cfg_extra=(w, t_max) suma a autoguidance un termino de guia clasica, w * (con etiqueta - sin etiqueta), para
+        t <= t_max: autoguidance corrige los errores del modelo y este termino empuja hacia la clase pedida.
+        noise_scale multiplica el ruido inicial (1.0 = el de entrenamiento)."""
         hooks = []
         try:
-            return self._sample(model, y, nfe, guidance, generator, solver, g_tmax, guide, sde_noise, cads, hooks)
+            return self._sample(model, y, nfe, guidance, generator, solver, g_tmax, guide, sde_noise, cads, hooks, cfg_extra, noise_scale)
         finally:                                   # el hook de CADS se retira aunque el muestreo se interrumpa
             for h in hooks: h.remove()
 
-    def _sample(self, model, y, nfe, guidance, generator, solver, g_tmax, guide, sde_noise, cads, hooks):
+    def _sample(self, model, y, nfe, guidance, generator, solver, g_tmax, guide, sde_noise, cads, hooks, cfg_extra=None, noise_scale=1.0):
         if self.kind == "ddpm" and (cads is not None or solver == "sde"):
             raise ValueError("CADS y solver='sde' solo estan implementados para flow matching")
         if cads is not None and not hasattr(model, "class_embedding"):
@@ -796,7 +799,8 @@ class Objective:
             def set_gamma(t01): cads_state["gamma"] = float(min(1.0, max(0.0, (tau2 - t01) / max(tau2 - tau1, 1e-6))))
         else:
             def set_gamma(t01): pass
-        z = torch.randn((B, 4, LAT, LAT), device=DEVICE, generator=generator)
+        if cfg_extra is not None and guide is None: raise ValueError("cfg_extra solo tiene sentido con autoguidance")
+        z = torch.randn((B, 4, LAT, LAT), device=DEVICE, generator=generator) * float(noise_scale)
         y_null = torch.full_like(y, NULL_CLASS)
         t_scale = float(CFG["DDPM_TRAIN_STEPS"]) if self.kind == "ddpm" else 1000.0
         def guided(zt, t):
@@ -805,7 +809,10 @@ class Objective:
                 return forward(model, zt, t, y)
             if guide is not None:                                    # autoguidance: la referencia es el modelo peor, con etiqueta
                 c, u = forward(model, zt, t, y), forward(guide, zt, t, y)
-                return u + guidance * (c - u)
+                out = u + guidance * (c - u)
+                if cfg_extra is not None and float(t[0]) / t_scale <= cfg_extra[1]:
+                    out = out + cfg_extra[0] * (c - forward(model, zt, t, y_null))
+                return out
             out = forward(model, torch.cat([zt, zt]), torch.cat([t, t]), torch.cat([y, y_null]))
             c, u = out.chunk(2)
             return u + guidance * (c - u)

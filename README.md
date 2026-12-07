@@ -95,14 +95,51 @@ Otros resultados (todos explicados en el informe):
 
 ![Curvas de entrenamiento](docs/figures/fig_curvas_kid.png)
 
-## Dónde está cada cosa que se evalúa
+## Lo que pide el enunciado y dónde está
 
-| criterio del enunciado | dónde verlo |
+**Entregables**
+
+| entregable del enunciado | dónde está |
 |---|---|
-| Fidelidad y variedad (FID, precision, recall, DCR) | informe, apartado 5.3; cifras en `results/final_metrics.json` y `results/operating_points.json` |
-| Reproducibilidad | este README, [`docs/reproducir.md`](docs/reproducir.md), semillas fijas y prueba rápida |
-| *Profiling* en GPU | informe, apartado 5.7; cifras en `results/profiling_t4.json` y `results/final_metrics.json` |
-| Galería de parches generados | figura de arriba y archivos descargables (ver [Modelo y galería](#modelo-entrenado-y-galería)) |
+| 1. Repositorio / notebook reproducible, con semilla fija | [`LUAD_generative_patches.ipynb`](LUAD_generative_patches.ipynb), `SEED = 1234`; prueba rápida y órdenes en este README y en [`docs/reproducir.md`](docs/reproducir.md) |
+| 2. Checkpoints entrenados | [release `modelo-v1`](../../releases/tag/modelo-v1): `generator_unet_fm_ema.zip` |
+| 3. Galería: 200 parches por patrón (1 000 imágenes) | release `modelo-v1`: `gallery_unet_fm.zip` |
+| 4. Informe técnico (4–6 páginas) con tabla y análisis crítico | [`docs/informe_final.pdf`](docs/informe_final.pdf), 6 páginas |
+
+**Métricas** (calculadas como indica el enunciado: `cleanfid` en modo `clean`, `prdc` con `nearest_k=5`, vecino más cercano para el DCR)
+
+| métrica del enunciado | dónde verla | cifras en |
+|---|---|---|
+| 1. FID global y por patrón | informe, tablas 3 y 4 | `results/final_metrics.json` (`fid`, `per_class`) |
+| 2. Precision | informe, tabla 3 | `results/final_metrics.json`, `results/operating_points.json` |
+| 3. Recall | informe, tabla 3 y apartado 5.3 | los mismos, más `results/diagnostico_recall.json` |
+| 4. DCR relativo (no memorización) | informe, tabla 3 y apartado 5.6 | `results/final_metrics.json` (`dcr_ratio`), `results/ablations.json` |
+| Utilidad diagnóstica | informe, apartado 5.6 | `results/diagnostic_utility.json`, `results/ablations.json` |
+
+***Profiling* y aceleración en GPU**
+
+| lo que pide el enunciado | qué hicimos | dónde |
+|---|---|---|
+| Imágenes por segundo al generar, en la GPU de test | 2,8 / 3,7 / 4,7 img/s con 50 / 25 / 10 pasos en una T4 | informe 5.7; `results/final_metrics.json` (`profile`) |
+| Menos pasos con solvers rápidos | Heun con 10 pasos iguala a Euler con 50 | informe 5.5; `results/ablations.json` |
+| Memoria pico al entrenar y al generar (`max_memory_allocated`) | 7,2 GB y 6,9 GB: cabe en 16 GB | informe 5.7; `results/final_metrics.json` (`profile`) |
+| Precisión mixta (FP16) | usada al entrenar; casi duplica la velocidad frente a FP32 | informe 5.7; `results/profiling_t4.json` |
+| Acumulación de gradiente | implementada (`GRAD_ACCUM`); no hizo falta porque el lote de 64 cabe en memoria | notebook |
+| EMA de los pesos | usada; el modelo entregado son los pesos EMA | notebook |
+
+**Tabla resumen** (la misma evaluación para las tres opciones; FID por patrón con 1 000 parches generados de cada uno)
+
+| | FID global | FID por patrón (lepídico / acinar / papilar / micropapilar / sólido) | precision | recall | DCR | img/s al entrenar | memoria (GB) |
+|---|---|---|---|---|---|---|---|
+| UNet, generación entregada | 17,2 | 33,2 / 33,5 / 30,3 / 44,1 / 25,6 | 0,81 | 0,585 | 1,02 | 158 | 7,2 |
+| UNet, alternativa A (*autoguidance*) | **15,4** | **27,2 / 27,5 / 26,5 / 36,6 / 24,7** | 0,80 | 0,64 | 1,02 | 158 | 7,2 |
+| DiT + REPA | 21,2 | 39,4 / 36,0 / 33,9 / 45,7 / 31,6 | 0,81 | 0,54 | 1,02 | 155 | 8,5 |
+| *suelo: reales frente a reales* | 6,7 | 27,8 / 24,0 / 28,3 / 39,2 / 14,0 | 0,78 | 0,80 | 1 | – | – |
+| objetivo del enunciado | < 25 | – | > 0,75 | > 0,65 | ≈ 1 | – | < 16 |
+
+El FID por patrón sale más alto que el global porque se calcula con menos imágenes, y con pocas imágenes el FID
+sube aunque los dos conjuntos sean iguales: por eso damos al lado el «suelo», que es el FID entre dos mitades de los
+parches reales de ese patrón.
 
 ## Cómo ejecutarlo
 

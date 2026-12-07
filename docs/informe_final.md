@@ -54,7 +54,7 @@ Todas las métricas de Inception usan clean-fid [22]. Los sintéticos se compara
 
 ### 5.1 El decoder del VAE: FID y PSNR no coinciden
 
-Antes de entrenar nada medimos cuánto se pierde solo por codificar y decodificar 2 000 parches reales (tabla 1). El decoder afinado en patología reconstruye peor píxel a píxel (1,2 dB menos de PSNR) pero sus reconstrucciones se parecen más a los reales como distribución (FID 16,6 frente a 21,4). Elegimos el de menor KID porque el generador se evalúa con esas mismas métricas. Las dos últimas columnas comparan las reconstrucciones con otros 2 000 reales distintos de sus originales: el autoencoder por sí solo ya baja el recall de 0,86 a 0,76, y el decoder original conserva más recall (0,81) pero a costa de la precision (0,61). Parte del recall que nos falta se pierde, por tanto, antes de generar nada.
+Antes de entrenar nada medimos cuánto se pierde solo por codificar y decodificar 2 000 parches reales (tabla 1). El decoder afinado en patología reconstruye peor píxel a píxel (1,2 dB menos de PSNR) pero sus reconstrucciones se parecen más a los reales como distribución (FID 16,6 frente a 21,4). Elegimos el de menor KID. Las dos últimas columnas comparan las reconstrucciones con otros 2 000 reales distintos de sus originales: el autoencoder por sí solo ya baja el recall de 0,86 a 0,76, y el decoder original conserva más recall (0,81) pero a costa de la precision (0,61). Parte del recall que nos falta se pierde, por tanto, antes de generar nada.
 
 | decoder | PSNR (dB) | FID recon. | KID recon. | precision | recall |
 |---|---|---|---|---|---|
@@ -67,7 +67,7 @@ Tabla 1. Reconstrucción de 2 000 parches reales con cada decoder (mismo encoder
 
 ### 5.2 Piloto a igual tiempo de GPU
 
-Cada configuración se entrena 12 minutos en la T4 y se evalúa con 279 sintéticos (tabla 2; con tan pocas muestras el suelo de FID es 36,9 y los recalls no son informativos, así que solo importa el orden). Con flow matching se llega antes que con DDPM en las dos arquitecturas, y con la UNet antes que con el DiT en los dos objetivos, aunque el DiT da un 40 % más de pasos en el mismo tiempo. Es una sola semilla y un plazo muy corto: dice qué converge antes, no qué es mejor al final. Dos configuraciones adicionales comprueban variantes del DiT: quitar el dropout de etiqueta que `DiTTransformer2DModel` aplica por su cuenta en cada bloque no cambia nada a este plazo, y REPA sale peor porque hace un 30 % menos de pasos por minuto y su ventaja aparece más tarde (sección 5.4).
+Cada configuración se entrena 12 minutos en la T4 y se evalúa con 279 sintéticos (tabla 2; con tan pocas muestras el suelo de FID es 36,9 y los recalls no son informativos, así que solo importa el orden). Con flow matching se llega antes que con DDPM en las dos arquitecturas, y con la UNet antes que con el DiT en los dos objetivos, aunque el DiT da un 40 % más de pasos en el mismo tiempo. Es una sola semilla y un plazo corto: dice qué converge antes, no qué acaba mejor. Dos configuraciones adicionales comprueban variantes del DiT: quitar el dropout de etiqueta que `DiTTransformer2DModel` aplica por su cuenta en cada bloque no cambia nada a este plazo, y REPA sale peor porque hace un 30 % menos de pasos por minuto y su ventaja aparece más tarde (sección 5.4).
 
 | configuración | pasos | FID | precision | recall | DCR | rango |
 |---|---|---|---|---|---|---|
@@ -105,17 +105,17 @@ Tabla 3. Métricas globales (2 792 sintéticos frente a 7 135 reales, 50 pasos d
 
 **Cómo leer ese recall.** Las referencias de la tabla 3 dicen tres cosas. Primero, la precision ya está donde están los reales entre sí (0,78–0,85), así que ahí no queda margen. Segundo, el recall tiene un techo bastante por debajo de 1: dos mitades de reales que no comparten ROI dan 0,80, y las reconstrucciones del VAE, 0,76. El objetivo de 0,65 sigue por debajo de ese techo, pero una parte de lo que falta es del autoencoder y no del generador. Tercero, el recall del generador cae al aumentar el número de muestras (0,71 con los 558 parches de la galería, 0,585 con 2 792) mucho más que el de los reales (0,84 y 0,78): al generar más, los sintéticos repiten zonas en vez de cubrir zonas nuevas. Por eso recalls medidos con N distinto no se pueden comparar. En el espacio de Phikon-v2 la distancia a los reales es mayor que en el de Inception: distancia de Fréchet 18,5 frente a un suelo de 1,3.
 
-| patrón | reales | FID | suelo (N) | recall sint. / real | etiqueta ResNet / Phikon |
-|---|---|---|---|---|---|
-| lepídico | 1 176 | 33,2 | 27,8 (588) | 0,69 / 0,83 | 1,00 / 1,00 |
-| acinar | 1 638 | 33,5 | 24,0 (819) | 0,60 / 0,81 | 0,97 / 0,88 |
-| papilar | 1 202 | 30,3 | 28,3 (601) | 0,62 / 0,86 | 0,88 / 0,96 |
-| micropapilar | 564 | 44,1 | 39,2 (282) | 0,67 / 0,70 | 0,97 / 0,99 |
-| sólido | 2 555 | 25,6 | 14,0 (1 000) | 0,69 / 0,86 | 0,98 / 1,00 |
+| patrón | reales | FID | FID autog. | suelo (N) | recall sint. / real | etiqueta ResNet / Phikon |
+|---|---|---|---|---|---|---|
+| lepídico | 1 176 | 33,2 | 27,2 | 27,8 (588) | 0,69 / 0,83 | 1,00 / 1,00 |
+| acinar | 1 638 | 33,5 | 27,5 | 24,0 (819) | 0,60 / 0,81 | 0,97 / 0,88 |
+| papilar | 1 202 | 30,3 | 26,5 | 28,3 (601) | 0,62 / 0,86 | 0,88 / 0,96 |
+| micropapilar | 564 | 44,1 | 36,6 | 39,2 (282) | 0,67 / 0,70 | 0,97 / 0,99 |
+| sólido | 2 555 | 25,6 | 24,7 | 14,0 (1 000) | 0,69 / 0,86 | 0,98 / 1,00 |
 
-Tabla 4. Métricas por patrón del modelo con la guía de la galería. FID con 1 000 sintéticos; su suelo es el FID entre dos partes de los reales del patrón, con el tamaño indicado. Recall con 200 sintéticos y 200 reales, junto al recall entre dos grupos de 200 reales que no comparten ROI. Las dos últimas cifras son la fracción de los 200 sintéticos de la galería que cada clasificador, entrenado solo con reales, asigna al patrón pedido.
+Tabla 4. Métricas por patrón del modelo con la guía de la galería. FID con 1 000 sintéticos («FID autog.» es el mismo FID con autoguidance 1,25); su suelo es el FID entre dos partes de los reales del patrón, con el tamaño indicado. Recall con 200 sintéticos y 200 reales, junto al recall entre dos grupos de 200 reales que no comparten ROI. Las dos últimas cifras son la fracción de los 200 sintéticos de la galería que cada clasificador, entrenado solo con reales, asigna al patrón pedido.
 
-Por patrón (tabla 4 y figura 1) hay que tener cuidado con los suelos de FID: salvo en el sólido, se calculan con la mitad de los reales del patrón, y con tan pocas muestras salen altos. Repitiendo el cálculo con reales de sólido submuestreados a esos tamaños, el suelo con el N de la comparación sería de unos 16–22 y no de 24–39, así que todos los patrones quedan a una distancia de su suelo parecida a la del sólido (unos 12 puntos). La falta de recall se concentra en el papilar y el acinar, que son los patrones con más ROIs distintas; el micropapilar está ya en lo que dan sus propios reales. Comprobamos que no es un problema de tinción: el color medio de los sintéticos coincide con el de los reales (diferencias de 1 a 5 niveles por canal) y las ROIs peor cubiertas no son las de color más raro ni las más pequeñas (|r| < 0,15). Lo que falta es variedad de estructura.
+Por patrón (tabla 4 y figura 1) hay que tener cuidado con los suelos de FID: salvo en el sólido, se calculan con la mitad de los reales del patrón, y con tan pocas muestras salen altos. Repitiendo el cálculo con reales de sólido submuestreados a esos tamaños, el suelo con el N de la comparación sería de unos 16–22 y no de 24–39, así que todos los patrones quedan a una distancia de su suelo parecida a la del sólido (unos 12 puntos). Con autoguidance el FID baja en los cinco patrones (25–37). La falta de recall se concentra en el papilar y el acinar, que son los patrones con más ROIs distintas; el micropapilar está ya en lo que dan sus propios reales. No es un problema de tinción: el color medio coincide con el de los reales (1 a 5 niveles por canal) y las ROIs peor cubiertas no son las de color más raro ni las más pequeñas (|r| < 0,15). Lo que falta es variedad de estructura.
 
 <img src="figures/fig_real_vs_sintetico.png" width="380">
 
@@ -170,15 +170,15 @@ Codificar los latentes una sola vez es la decisión que más acelera: el entrena
 
 Tabla 6. Micro-benchmark de la UNet en una T4 con datos aleatorios (30 pasos tras 10 de calentamiento). La memoria es la asignada por PyTorch solo para el modelo; en el entrenamiento real el proceso tiene además el VAE y Phikon-v2 cargados.
 
-Todo el trabajo ha consumido unas 30 horas de T4.
+La acumulación de gradiente está implementada pero no hizo falta. Todo el trabajo ha consumido unas 30 horas de T4.
 
 ## 6. Discusión y limitaciones
 
 - **Recall.** Con etiquetas fiables se queda en 0,585; el punto que roza el objetivo (0,66 ± 0,02) lo hace mezclando patrones, sobre todo en el acinar. No hemos encontrado un muestreo que dé las dos cosas, y el generador cubre menos variedad que los reales (0,80). Probaríamos un autoencoder con menos pérdida y parches con más contexto (512 px reducidos a 256).
-- **Campo de visión.** Un parche de 256 px a 0,45 µm/px cubre unos 115 µm. Lepídico, acinar y papilar se definen por arquitectura que a menudo no cabe en ese campo, de modo que la etiqueta heredada de la máscara no garantiza que el parche muestre el rasgo que define el patrón.
+- **Campo de visión.** Un parche de 256 px a 0,45 µm/px cubre unos 115 µm. Lepídico, acinar y papilar se definen por arquitectura que a menudo no cabe en ese campo, así que la etiqueta de la máscara no garantiza que el parche muestre el rasgo que define el patrón.
 - **Se evalúa contra los datos de entrenamiento** y el punto de muestreo se elige con las mismas métricas que se informan. La separación de las referencias es por ROI, no por paciente: los nombres de archivo no permiten agrupar por paciente.
 - **El generador ha visto los ROIs de test del clasificador.** La mejora de +3 puntos es una cota optimista; hacerlo bien exige entrenar un generador por partición, que no cabe en el presupuesto.
-- **Una sola semilla y muestras pequeñas** en el piloto, el barrido de guía, el solver y el control sin REPA (este, además, en otro hardware e incompleto). Solo las tablas 3 y 4 usan el conjunto grande.
+- **Una sola semilla y muestras pequeñas** en el piloto, el barrido de guía, el solver y el control sin REPA. Solo las tablas 3 y 4 usan el conjunto grande.
 - **Sin validación de un patólogo.** La coherencia de etiqueta la miden clasificadores; un 95 % no garantiza que la morfología sea correcta a ojos de un experto.
 
 ## 7. Conclusiones

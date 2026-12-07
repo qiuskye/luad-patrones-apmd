@@ -25,7 +25,7 @@ css = f"""
 @font-face {{ font-family: DejaVuMono; src: url("{TTF / 'DejaVuSansMono.ttf'}"); }}
 """ + """
 @page { size: A4; margin: 1.8cm 1.9cm 1.8cm 1.9cm; @frame footer { -pdf-frame-content: footer; bottom: 0.8cm; height: 0.6cm; } }
-body { font-family: DejaVu; font-size: 8.2pt; line-height: 1.21; text-align: justify; }
+body { font-family: DejaVu; font-size: 8.2pt; line-height: 1.19; text-align: justify; }
 h1 { font-size: 14pt; text-align: center; margin: 0 0 4pt 0; line-height: 1.2; }
 h2 { font-size: 10.8pt; margin: 10pt 0 3pt 0; border-bottom: 0.5pt solid #777; }
 h3 { font-size: 9.4pt; margin: 7pt 0 2pt 0; }
