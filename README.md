@@ -16,9 +16,10 @@ sólido**.
 |---|---|
 | **Qué entregamos** | Un notebook que hace todo el recorrido (datos → modelo → métricas), el modelo entrenado, una galería de 1 000 parches generados y un informe de 6 páginas. |
 | **Con qué presupuesto** | 7 135 parches y una GPU T4 gratuita: 6,5 horas de entrenamiento, unas 30 horas de T4 en total contando todos los experimentos. |
-| **Objetivos del enunciado** | Se cumplen **tres de cuatro**: FID 17,2 (< 25), precision 0,81 (> 0,75) y DCR 1,02 (≈ 1). El recall se queda en 0,585 (> 0,65). |
-| **Por qué no decimos que cumplimos el cuarto** | Encontramos una forma de generar que llega a recall 0,66, pero comprobamos que lo consigue mezclando patrones (figura de abajo). Preferimos entregar parches con la etiqueta fiable y contar el intercambio. |
-| **Lo que medimos y no pedía el enunciado** | Qué valores dan las métricas con datos reales (el recall entre parches reales es 0,80, no 1), si los parches sirven para entrenar un clasificador (sí como aumento general, no para suplir un patrón escaso) y dónde se va el tiempo en la GPU. |
+| **Objetivos del enunciado** | Se cumplen **tres de cuatro**: FID 15,6 (< 25), precision 0,80 (> 0,75) y DCR 1,02 (≈ 1). El recall se queda en 0,64, a 0,01 del objetivo (> 0,65). |
+| **El hallazgo principal** | La forma habitual de generar (guía clásica) produce parches *más típicos que los reales*: un clasificador los reconoce el 97 % de las veces, cuando en parches reales acierta el 89 %. Por eso cubren poca variedad. Con otra forma de generar (*autoguidance*) los parches se reconocen igual que los reales (89 %), cubren tres veces más variedad y, usados para entrenar un clasificador, lo mejoran casi el doble. Esa es la galería que entregamos. |
+| **Por qué no decimos que cumplimos el cuarto** | Encontramos una variante que llega a recall 0,66, pero sus parches se reconocen peor que los reales (85 %) y una de sus tres repeticiones no alcanza el objetivo. Lo contamos como resultado, no como objetivo cumplido. |
+| **Lo que medimos y no pedía el enunciado** | Qué valores dan las métricas con datos reales (el recall entre parches reales es 0,80, no 1), si los parches sirven para entrenar un clasificador, si se respeta el grado clínico y dónde se va el tiempo en la GPU. |
 | **Cómo comprobar que funciona** | Una prueba de 5 minutos en CPU, sin datos, recorre todo el código (más abajo). |
 
 ## Por dónde empezar
@@ -52,35 +53,46 @@ que probamos es un transformer (**DiT**), que con tan pocos datos salió peor.
 
 ## Resultados frente a los objetivos del enunciado
 
-Métricas con 2 792 parches generados frente a los 7 135 reales:
+Métricas con 2 792 parches generados frente a los 7 135 reales (media de dos ejecuciones):
 
 | métrica | qué mide | obtenido | objetivo | ¿se cumple? |
 |---|---|---|---|---|
-| FID | parecido global entre generados y reales (menor es mejor) | **17,2** | < 25 | sí |
-| precision | fracción de generados que parecen reales | **0,81** | > 0,75 | sí |
-| recall | fracción de la variedad real que el modelo llega a cubrir | 0,585 | > 0,65 | **no** |
+| FID | parecido global entre generados y reales (menor es mejor) | **15,6** | < 25 | sí |
+| precision | fracción de generados que parecen reales | **0,80** | > 0,75 | sí |
+| recall | fracción de la variedad real que el modelo llega a cubrir | 0,64 | > 0,65 | **no, por 0,01** |
 | DCR | si copia parches de entrenamiento (1 = no copia) | **1,02** | ≈ 1 | sí |
 
-Se cumplen **tres de los cuatro objetivos**. El recall es el que falla, y le dedicamos buena parte del trabajo:
+Se cumplen **tres de los cuatro objetivos**. Al recall le dedicamos buena parte del trabajo, comparando tres formas
+de generar con el mismo modelo:
 
-| forma de generar (mismo modelo) | FID | precision | recall | patrón correcto |
-|---|---|---|---|---|
-| la que entregamos | 17,2 | 0,81 | 0,585 | 97 % |
-| alternativa A (*autoguidance*), 2 repeticiones | 15,6 | 0,80 | 0,64 | 89 % |
-| alternativa B (A + ruido en la etiqueta), 3 repeticiones | 18,5 | 0,78 | 0,66 ± 0,02 | 86 % |
-| *referencia: parches reales frente a otros reales* | – | 0,78 | 0,80 | 92 % |
+| forma de generar | FID | precision | recall | patrón correcto | grado correcto | mejora de un clasificador |
+|---|---|---|---|---|---|---|
+| guía clásica (la que eligió nuestra primera búsqueda) | 17,2 | 0,81 | 0,585 | 97 % | 98 % | +1,0 |
+| ***autoguidance* (la que entregamos)**, 2 repeticiones | **15,6** | 0,80 | 0,64 | 89 % | 93 % | **+1,9** |
+| *autoguidance* + ruido en la etiqueta, 3 repeticiones | 18,5 | 0,78 | 0,66 ± 0,02 | 85 % | 90 % | +1,9 |
+| *referencia: parches reales* | – | 0,78 | 0,80 | 89 % | 95 % | – |
 
 ![Recall frente a fidelidad a la etiqueta](docs/figures/fig_recall_vs_etiqueta.png)
 
 *Cada punto es una forma de generar con el mismo modelo. Hacia la derecha hay más variedad; hacia arriba, más parches
-con el patrón que se pidió. Ninguna forma de generar consigue las dos cosas.*
+que un clasificador reconoce como el patrón pedido. La banda gris es lo que ese clasificador acierta con parches reales.*
 
-«Patrón correcto» es el porcentaje de parches generados que un clasificador entrenado solo con parches reales
-reconoce como el patrón que se pidió. Lo que encontramos:
+Cómo leer la tabla:
 
-- **Se puede subir el recall hasta rozar el objetivo, pero se paga.** Las alternativas A y B generan parches más
-  variados, y parte de esa variedad son parches que ya no se reconocen como su patrón (el acinar baja del 91 % al
-  72 %). Por eso entregamos la primera forma, que es la de etiquetas fiables, y no damos el recall por cumplido.
+- **Patrón correcto** es el porcentaje de parches que un clasificador entrenado solo con parches reales reconoce
+  como el patrón pedido; **grado correcto**, lo mismo pero contando solo si acierta el grado clínico (lepídico = 1;
+  acinar y papilar = 2; micropapilar y sólido = 3). En la fila de referencia es lo que ese clasificador acierta con
+  parches reales que no ha visto. Media de 10 repartos distintos de los datos.
+- **Mejora de un clasificador** son los puntos de F1 que gana ese clasificador en parches reales de test al añadir
+  200 parches generados por patrón a su entrenamiento.
+
+Lo que encontramos:
+
+- **La guía clásica genera parches «de libro».** Se reconocen mejor que los propios parches reales (97 % frente a
+  89 %), y precisamente por eso cubren poca variedad y ayudan menos a un clasificador.
+- ***Autoguidance* genera parches tan reconocibles como los reales**, con los mismos errores (el acinar se confunde
+  con el papilar un 11 % de las veces; en reales, un 12 %). Cubre tres veces más parches reales y es más útil.
+- **El ruido en la etiqueta roza el objetivo de recall, pero se pasa:** sus parches se reconocen peor que los reales.
 - **El recall tiene techo.** Comparando parches reales con otros parches reales la misma métrica da 0,80, no 1. Y solo
   por comprimir y descomprimir parches reales, sin generar nada, baja a 0,76.
 
@@ -89,7 +101,7 @@ Otros resultados (todos explicados en el informe):
 | pregunta | respuesta |
 |---|---|
 | ¿Qué red y qué entrenamiento funcionan mejor con pocos datos? | La UNet con *flow matching*. Llega en 63 minutos a la calidad que el transformer alcanza en 259. |
-| ¿Sirven los parches generados para entrenar un clasificador? | Como aumento general sí: la exactitud sube de 0,823 a 0,853. Para suplir un patrón escaso (micropapilar) no: resultado negativo. |
+| ¿Sirven los parches generados para entrenar un clasificador? | Como aumento general sí, en todas las pruebas. Para suplir un patrón escaso (micropapilar) ayudan poco y depende del clasificador: nada con una red entrenada desde cero, +5 puntos de recall con un clasificador sobre un modelo de patología ya entrenado. |
 | ¿Copia el modelo los parches de entrenamiento? | No encontramos copias. |
 | ¿Dónde se va el tiempo? (*profiling* en T4) | Entrenar: 158 imágenes/s y 7,2 GB de memoria; la precisión mixta (FP16) casi duplica la velocidad. Generar: 2,8 imágenes/s, y la mitad de ese tiempo es descomprimir, no la red; descomprimir en FP16 es 2,5 veces más rápido (opción `DECODE_FP16`). |
 
@@ -131,8 +143,8 @@ Otros resultados (todos explicados en el informe):
 
 | | FID global | FID por patrón (lepídico / acinar / papilar / micropapilar / sólido) | precision | recall | DCR | img/s al entrenar | memoria (GB) |
 |---|---|---|---|---|---|---|---|
-| UNet, generación entregada | 17,2 | 33,2 / 33,5 / 30,3 / 44,1 / 25,6 | 0,81 | 0,585 | 1,02 | 158 | 7,2 |
-| UNet, alternativa A (*autoguidance*) | **15,4** | **27,2 / 27,5 / 26,5 / 36,6 / 24,7** | 0,80 | 0,64 | 1,02 | 158 | 7,2 |
+| UNet, guía clásica | 17,2 | 33,2 / 33,5 / 30,3 / 44,1 / 25,6 | 0,81 | 0,585 | 1,02 | 158 | 7,2 |
+| **UNet, *autoguidance* (entregada)** | **15,4** | **27,2 / 27,5 / 26,5 / 36,6 / 24,7** | 0,80 | 0,64 | 1,02 | 158 | 7,2 |
 | DiT + REPA | 21,2 | 39,4 / 36,0 / 33,9 / 45,7 / 31,6 | 0,81 | 0,54 | 1,02 | 155 | 8,5 |
 | *suelo: reales frente a reales* | 6,7 | 27,8 / 24,0 / 28,3 / 39,2 / 14,0 | 0,78 | 0,80 | 1 | – | – |
 | objetivo del enunciado | < 25 | – | > 0,75 | > 0,65 | ≈ 1 | – | < 16 |
@@ -190,7 +202,8 @@ Los archivos grandes no caben en git y están en la [release `modelo-v1`](../../
 | archivo | contenido |
 |---|---|
 | `generator_unet_fm_ema.zip` | el modelo entregado, listo para cargar |
-| `gallery_unet_fm.zip` | galería: 200 parches generados por patrón |
+| `gallery_unet_fm.zip` | galería entregada: 200 parches generados por patrón con *autoguidance* |
+| `gallery_unet_fm_guia_clasica.zip` | la misma galería generada con la guía clásica, para comparar |
 | `generator_dit_fm_repa_ema.zip` | el transformer con el que se compara |
 | `results.zip` | copia de las cifras |
 
@@ -215,13 +228,14 @@ unet = UNet2DModel.from_pretrained("generator_unet_fm_ema")   # carpeta descompr
 │   ├── repa/                       # el transformer (DiT) con REPA
 │   ├── piloto/                     # piloto de seis configuraciones
 │   ├── control_dit_mac/            # transformer sin REPA (ejecución parcial)
-│   ├── replica_cads_mac/           # repeticiones de la alternativa B
-│   └── replica_autoguidance_mac/   # repetición de la alternativa A
+│   ├── replica_cads_mac/           # repeticiones de autoguidance + ruido en la etiqueta
+│   └── replica_autoguidance_mac/   # repetición de autoguidance (evaluación entregada)
 └── tools/                          # utilidades
     ├── make_notebook.py            # genera el notebook y sus variantes
     ├── make_figures.py, make_grid.py, build_pdf.py     # figuras e informe
     ├── diagnostico_recall.py, diagnostico_vae.py       # estudios sobre el recall
-    ├── coherencia_etiqueta.py      # porcentaje de «patrón correcto»
+    ├── coherencia_etiqueta.py      # porcentaje de «patrón correcto» (un reparto)
+    ├── analisis_utilidad.py        # patrón y grado correctos, utilidad y cobertura (10 repartos)
     ├── fig_recall_etiqueta.py      # figura de recall frente a «patrón correcto»
     ├── profiling_t4.py             # medición de tiempos en la GPU
     ├── validar_fp16.py             # comprueba que descomprimir en FP16 da las mismas imágenes
@@ -234,7 +248,8 @@ Archivos principales de `results/`:
 |---|---|
 | `final_metrics.json` | métricas del modelo entregado, globales y por patrón, y *profiling* |
 | `operating_points.json` | las distintas formas de generar, evaluadas con el conjunto grande |
-| `coherencia_etiqueta_*.json` | «patrón correcto» de cada forma de generar |
+| `analisis_utilidad.json` | patrón y grado correctos, utilidad para un clasificador y cobertura de cada forma de generar (10 repartos) |
+| `coherencia_etiqueta_*.json` | «patrón correcto» con un solo reparto (primera medida) |
 | `pilot_results.json` | el piloto de 12 minutos |
 | `full_training.json` | curvas del entrenamiento largo |
 | `diagnostic_utility.json`, `ablations.json` | utilidad para un clasificador, memorización y otras comprobaciones |
@@ -253,7 +268,7 @@ Archivos principales de `results/`:
 | UNet / DiT | las dos redes generadoras que comparamos: convolucional y transformer |
 | *flow matching* / DDPM | las dos formas de entrenar un generador que comparamos |
 | guía (*guidance*) | ajuste al generar que hace que el modelo siga más o menos la etiqueta pedida |
-| *autoguidance*, CADS | dos variantes de la guía que dan más variedad (alternativas A y B) |
+| *autoguidance*, CADS | dos variantes de la guía que dan más variedad; CADS es el «ruido en la etiqueta» |
 | REPA | ayuda al transformer haciéndole imitar a un modelo de patología ya entrenado (Phikon-v2) |
 | FID, KID | distancias entre el conjunto de generados y el de reales; menor es mejor |
 | precision / recall | calidad (los generados parecen reales) / variedad (se cubre lo que hay en los reales) |
@@ -264,8 +279,10 @@ Archivos principales de `results/`:
 
 ## Limitaciones
 
-- El recall (0,585) no llega al objetivo de 0,65 con etiquetas fiables; la forma de generar que lo roza
-  (0,66 ± 0,02) mezcla patrones, sobre todo en el acinar.
+- El recall (0,64) no llega al objetivo de 0,65; la forma de generar que lo supera (0,66 ± 0,02) produce parches
+  que se reconocen peor que los reales.
+- Parte de las pruebas (utilidad con una red entrenada desde cero, memorización parche a parche, comparación de
+  solvers) se hicieron con la guía clásica, antes de cambiar la forma de generar entregada.
 - Las métricas comparan con los mismos parches con los que se entrenó; no hay un conjunto reservado.
 - El generador ha visto los parches que luego sirven de test al clasificador del estudio de utilidad, así que esa
   mejora es optimista.

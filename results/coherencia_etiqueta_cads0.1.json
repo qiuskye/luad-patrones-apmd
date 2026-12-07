@@ -1,0 +1,71 @@
+{
+  "encoder": "owkin/phikon-v2",
+  "n_train_real": 5239,
+  "n_test_real": 1896,
+  "acc_real_test": 0.9208860759493671,
+  "por_patron": {
+    "lepidic": {
+      "n": 460,
+      "acierto": 0.9,
+      "asignado_a": {
+        "lepidic": 414,
+        "acinar": 13,
+        "papillary": 19,
+        "micropapillary": 6,
+        "solid": 8
+      }
+    },
+    "acinar": {
+      "n": 500,
+      "acierto": 0.688,
+      "asignado_a": {
+        "lepidic": 53,
+        "acinar": 344,
+        "papillary": 84,
+        "micropapillary": 3,
+        "solid": 16
+      }
+    },
+    "papillary": {
+      "n": 470,
+      "acierto": 0.7702127659574468,
+      "asignado_a": {
+        "lepidic": 44,
+        "acinar": 42,
+        "papillary": 362,
+        "micropapillary": 10,
+        "solid": 12
+      }
+    },
+    "micropapillary": {
+      "n": 221,
+      "acierto": 0.9321266968325792,
+      "asignado_a": {
+        "lepidic": 3,
+        "acinar": 3,
+        "papillary": 7,
+        "micropapillary": 206,
+        "solid": 2
+      }
+    },
+    "solid": {
+      "n": 500,
+      "acierto": 0.966,
+      "asignado_a": {
+        "lepidic": 2,
+        "acinar": 4,
+        "papillary": 4,
+        "micropapillary": 7,
+        "solid": 483
+      }
+    }
+  },
+  "acc_real_test_por_patron": {
+    "lepidic": 0.93717277486911,
+    "acinar": 0.8639308855291576,
+    "papillary": 0.8478260869565217,
+    "micropapillary": 0.9251700680272109,
+    "solid": 0.9805950840879689
+  },
+  "acc_sinteticos": 0.8410041841004184
+}

@@ -41,7 +41,7 @@ en `results/control_dit_mac/`.
 
 ## 2. Diagnósticos aparte
 
-Cinco scripts pequeños, fuera del notebook, que solo necesitan los parches ya extraídos o ni eso:
+Varios scripts pequeños, fuera del notebook, que solo necesitan los parches ya extraídos o ni eso:
 
 ```bash
 # precision/recall entre reales segun N, recall por patron, cobertura por ROI, color, suelo de FID segun N
@@ -50,6 +50,10 @@ python tools/diagnostico_recall.py <carpeta_reales> <carpeta_galeria> results/di
 python tools/diagnostico_vae.py <carpeta_reales> results/diagnostico_vae.json 2000
 # que fraccion de los sinteticos de una carpeta reconoce como su patron una sonda lineal sobre Phikon-v2
 python tools/coherencia_etiqueta.py <carpeta_reales> <carpeta_sinteticos> results/coherencia_etiqueta_<punto>.json
+# lo mismo con 10 particiones, por patron y por grado, mas utilidad para un clasificador y cobertura de los reales
+python tools/analisis_utilidad.py <carpeta_reales> results/analisis_utilidad.json <cache> guia3=<carpeta> autoguidance=<carpeta> ruido_etiqueta=<carpeta>
+# figura de recall frente a fidelidad a la etiqueta
+python tools/fig_recall_etiqueta.py
 # desglose de tiempos en la GPU (paso de entrenamiento, FP16/FP32, lote, decoder); no necesita datos
 python tools/profiling_t4.py results/profiling_t4.json
 # comprueba que decodificar el VAE en FP16 da las mismas imagenes que en FP32
