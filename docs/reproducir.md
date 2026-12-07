@@ -30,6 +30,10 @@ decodifica el VAE en FP16 al generar (2,5 veces más rápido en la T4; por defec
 tipo vuelve a escribir `final_metrics.json` y la galería en su propia salida; las cifras del modelo entregado son las
 de `results/` de este repositorio.
 
+`experimentos/LUAD_afinado_colab.ipynb` es la variante para Google Colab que continúa el entrenamiento entregado de
+54 742 a 85 000 pasos con la tasa de aprendizaje bajando en coseno (`LR_DECAY_START`): descarga los datos de Zenodo y
+el estado del entrenamiento de la release, y guarda la salida en Drive.
+
 `PREV_OUTPUT='auto'` hace que un notebook de Kaggle continúe a partir de la salida de otro (se le pasa como fuente
 con `K_SOURCES` en `tools/kaggle_run.sh`), para separar el entrenamiento largo de la evaluación sin pasar de las
 12 horas por sesión. El entrenamiento y la evaluación del modelo entregado se hicieron así, en dos sesiones.
