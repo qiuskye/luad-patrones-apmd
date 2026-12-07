@@ -1,0 +1,93 @@
+{
+  "n_train_real": 3612,
+  "n_test_real": 1818,
+  "n_synth": 1000,
+  "n_splits": 3,
+  "split": "por ROI",
+  "classifier_steps": 250,
+  "per_split": {
+    "real_only_on_real_test": [
+      {
+        "acc": 0.8027472527472528,
+        "macro_f1": 0.8081824887832045,
+        "recall_micropapillary": 0.8811188811188811
+      },
+      {
+        "acc": 0.8387445887445888,
+        "macro_f1": 0.8199653609595924,
+        "recall_micropapillary": 0.856353591160221
+      },
+      {
+        "acc": 0.8399339933993399,
+        "macro_f1": 0.8246668215606683,
+        "recall_micropapillary": 0.875
+      }
+    ],
+    "real_only_on_synthetic": [
+      {
+        "acc": 0.865,
+        "macro_f1": 0.8654963320644453,
+        "recall_micropapillary": 0.89
+      },
+      {
+        "acc": 0.85,
+        "macro_f1": 0.8507961445776301,
+        "recall_micropapillary": 0.82
+      },
+      {
+        "acc": 0.841,
+        "macro_f1": 0.8420578994423631,
+        "recall_micropapillary": 0.83
+      }
+    ],
+    "real_plus_synth_on_real_test": [
+      {
+        "acc": 0.828021978021978,
+        "macro_f1": 0.811135316371596,
+        "recall_micropapillary": 0.8461538461538461
+      },
+      {
+        "acc": 0.8658008658008658,
+        "macro_f1": 0.8528921673786183,
+        "recall_micropapillary": 0.9337016574585635
+      },
+      {
+        "acc": 0.8454345434543454,
+        "macro_f1": 0.8323593828012431,
+        "recall_micropapillary": 0.9144736842105263
+      }
+    ]
+  },
+  "std": {
+    "real_only_on_real_test": {
+      "acc": 0.017256485295110997,
+      "macro_f1": 0.00693359803682787,
+      "recall_micropapillary": 0.010532747111871302
+    },
+    "real_only_on_synthetic": {
+      "acc": 0.009899494936611674,
+      "macro_f1": 0.009671335447090972,
+      "recall_micropapillary": 0.030912061651652372
+    },
+    "real_plus_synth_on_real_test": {
+      "acc": 0.015438871873973223,
+      "macro_f1": 0.01704794169502788,
+      "recall_micropapillary": 0.037567619762480194
+    }
+  },
+  "real_only_on_real_test": {
+    "acc": 0.8271419449637273,
+    "macro_f1": 0.8176048904344885,
+    "recall_micropapillary": 0.8708241574263674
+  },
+  "real_only_on_synthetic": {
+    "acc": 0.852,
+    "macro_f1": 0.8527834586948128,
+    "recall_micropapillary": 0.8466666666666667
+  },
+  "real_plus_synth_on_real_test": {
+    "acc": 0.8464191290923964,
+    "macro_f1": 0.8321289555171525,
+    "recall_micropapillary": 0.8981097292743119
+  }
+}
