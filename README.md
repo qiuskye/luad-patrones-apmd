@@ -99,6 +99,22 @@ Lo que encontramos:
 - **El recall tiene techo.** Comparando parches reales con otros parches reales la misma métrica da 0,80, no 1. Y solo
   por comprimir y descomprimir parches reales, sin generar nada, baja a 0,76.
 
+**¿Y entrenando más?** Como última prueba continuamos el entrenamiento del modelo entregado de 54 742 a 85 000 pasos,
+bajando la tasa de aprendizaje poco a poco (unas 3,6 horas más de GPU; `experimentos/LUAD_afinado_colab.ipynb`).
+Con la misma forma de generar:
+
+| modelo | FID | precision | recall | patrón correcto | mejora de un clasificador |
+|---|---|---|---|---|---|
+| entregado (54 742 pasos), 3 repeticiones | 15,2 | 0,79 | 0,66 | 89 % | +1,5 |
+| pesos del paso 57 000 (los que elige la regla automática del notebook) | 15,3 | 0,80 | 0,675 | – | – |
+| pesos del paso 85 000 (final) | **15,0** | 0,79 | **0,68** | 89 % | +1,9 |
+
+Entrenar más mejora un poco todas las medidas sin que los parches se vuelvan menos reconocibles ni haya señal de
+copia (DCR 1,02). Es una sola repetición y la mejora es pequeña, así que **el modelo entregado no cambia**; los pesos
+del paso 85 000 están en la release (`generator_unet_fm_ema_85000pasos.zip`) y las cifras en
+`results/entrenamiento_adicional/`. Un detalle útil: la medida rápida de seguimiento (200 imágenes) decía que el
+modelo no mejoraba, y la evaluación completa dice que sí; es otra muestra de que con pocas imágenes no se puede decidir.
+
 Otros resultados (todos explicados en el informe):
 
 | pregunta | respuesta |
@@ -209,6 +225,7 @@ Los archivos grandes no caben en git y están en la [release `modelo-v1`](../../
 | `gallery_unet_fm.zip` | galería entregada: 200 parches generados por patrón con *autoguidance* y muestreo estocástico |
 | `gallery_unet_fm_autoguidance.zip` | la misma galería con *autoguidance* sin muestreo estocástico |
 | `gallery_unet_fm_guia_clasica.zip` | la misma galería generada con la guía clásica, para comparar |
+| `generator_unet_fm_ema_85000pasos.zip` | el mismo modelo entrenado hasta 85 000 pasos (experimento adicional, no es el entregado) |
 | `generator_dit_fm_repa_ema.zip` | el transformer con el que se compara |
 | `results.zip` | copia de las cifras |
 
@@ -237,7 +254,8 @@ unet = UNet2DModel.from_pretrained("generator_unet_fm_ema")   # carpeta descompr
 │   ├── replica_autoguidance_mac/   # repetición de autoguidance
 │   ├── confirmacion_sde_mac/       # muestreo estocástico: cribado y dos semillas a tamaño completo
 │   ├── evaluacion_sde_mac/         # evaluación completa del punto entregado (tercera semilla, utilidad, memorización)
-│   └── evaluacion_autoguidance_mac/ # la misma evaluación completa con autoguidance
+│   ├── evaluacion_autoguidance_mac/ # la misma evaluación completa con autoguidance
+│   └── entrenamiento_adicional/    # continuación del entrenamiento hasta 85 000 pasos
 └── tools/                          # utilidades
     ├── make_notebook.py            # genera el notebook y sus variantes
     ├── make_figures.py, make_grid.py, build_pdf.py     # figuras e informe

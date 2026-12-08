@@ -175,7 +175,7 @@ Todo el trabajo ha consumido unas 30 horas de T4.
 
 ## 6. Discusión y limitaciones
 
-- **Recall.** El punto entregado supera el objetivo por poco (0,66; 0,657 en la peor de tres semillas) y el generador sigue cubriendo menos variedad que los reales (0,80). Probaríamos un autoencoder con menos pérdida y parches con más contexto (512 px reducidos a 256).
+- **Recall.** El punto entregado supera el objetivo por poco (0,66; 0,657 en la peor de tres semillas) y el generador sigue cubriendo menos variedad que los reales (0,80). Entrenar más ayuda algo: continuando hasta 85 000 pasos con la tasa de aprendizaje en coseno, el mismo muestreo da FID 14,96 y recall 0,679 con la misma fidelidad a la etiqueta (una semilla; no cambiamos el modelo entregado).
 - **Campo de visión.** Un parche de 256 px a 0,45 µm/px cubre unos 115 µm. Lepídico, acinar y papilar se definen por arquitectura que a menudo no cabe en ese campo.
 - **Se evalúa contra los datos de entrenamiento** y el punto de muestreo se elige con las mismas métricas que se informan. La separación de las referencias es por ROI, no por paciente: los nombres de archivo no permiten agrupar por paciente.
 - **El generador ha visto los ROIs de test del clasificador.** Las mejoras de utilidad son una cota optimista; hacerlo bien exige entrenar un generador por partición.
