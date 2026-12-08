@@ -16,7 +16,7 @@ sólido**.
 |---|---|
 | **Qué entregamos** | Un notebook que hace todo el recorrido (datos → modelo → métricas), el modelo entrenado, una galería de 1 000 parches generados y un informe de 6 páginas. |
 | **Con qué presupuesto** | 7 135 parches y una GPU T4 gratuita: 6,5 horas de entrenamiento, unas 30 horas de T4 en total contando todos los experimentos. |
-| **Objetivos del enunciado** | Se cumplen **los cuatro**: FID 15,2 (< 25), precision 0,79 (> 0,75), recall 0,66 (> 0,65) y DCR 1,02 (≈ 1). El de recall, por poco: 0,665 y 0,657 en dos repeticiones. |
+| **Objetivos del enunciado** | Se cumplen **los cuatro**: FID 15,2 (< 25), precision 0,79 (> 0,75), recall 0,66 (> 0,65) y DCR 1,02 (≈ 1). El de recall, por poco: 0,665, 0,657 y 0,671 en tres repeticiones. |
 | **El hallazgo principal** | La forma habitual de generar (guía clásica) produce parches *más típicos que los reales*: un clasificador los reconoce el 97 % de las veces, cuando en parches reales acierta el 89 %. Por eso cubren poca variedad. Con otra forma de generar (*autoguidance*) los parches se reconocen igual que los reales (89 %), cubren tres veces más variedad y, usados para entrenar un clasificador, lo mejoran casi el doble. |
 | **Cómo llegamos al cuarto objetivo** | Con *autoguidance* el recall se quedaba en 0,64. Cambiando solo el integrador del muestreo por uno estocástico (`solver='sde'`: en cada paso se quita ruido y se añade un poco de ruido nuevo), con el mismo modelo, sube a 0,66 sin empeorar el FID y con parches que se siguen reconociendo como los reales (88,5 %). Esa es la galería que entregamos. Otra variante (ruido en la etiqueta) llega al mismo recall, pero sus parches se reconocen peor que los reales (85 %) y el FID empeora 3 puntos; la descartamos. |
 | **Lo que medimos y no pedía el enunciado** | Qué valores dan las métricas con datos reales (el recall entre parches reales es 0,80, no 1), si los parches sirven para entrenar un clasificador, si se respeta el grado clínico y dónde se va el tiempo en la GPU. |
@@ -53,13 +53,13 @@ que probamos es un transformer (**DiT**), que con tan pocos datos salió peor.
 
 ## Resultados frente a los objetivos del enunciado
 
-Métricas con 2 790 parches generados frente a los 7 135 reales (media de dos ejecuciones con semillas distintas):
+Métricas con 2 790 parches generados frente a los 7 135 reales (media de tres ejecuciones con semillas distintas):
 
 | métrica | qué mide | obtenido | objetivo | ¿se cumple? |
 |---|---|---|---|---|
 | FID | parecido global entre generados y reales (menor es mejor) | **15,2** | < 25 | sí |
 | precision | fracción de generados que parecen reales | **0,79** | > 0,75 | sí |
-| recall | fracción de la variedad real que el modelo llega a cubrir | **0,66** | > 0,65 | sí, por poco (0,665 y 0,657) |
+| recall | fracción de la variedad real que el modelo llega a cubrir | **0,66** | > 0,65 | sí, por poco (0,665, 0,657 y 0,671) |
 | DCR | si copia parches de entrenamiento (1 = no copia) | **1,02** | ≈ 1 | sí |
 
 Se cumplen **los cuatro objetivos**. Al recall le dedicamos buena parte del trabajo, comparando cuatro formas
@@ -69,7 +69,7 @@ de generar con el mismo modelo:
 |---|---|---|---|---|---|---|
 | guía clásica (la que eligió nuestra primera búsqueda) | 17,2 | 0,81 | 0,585 | 97 % | 98 % | +1,0 |
 | *autoguidance*, 2 repeticiones | 15,6 | 0,80 | 0,64 | 89 % | 93 % | **+1,9** |
-| ***autoguidance* + muestreo estocástico (la que entregamos)**, 2 repeticiones | **15,2** | 0,79 | **0,66** | 89 % | 94 % | +1,5 |
+| ***autoguidance* + muestreo estocástico (la que entregamos)**, 3 repeticiones | **15,2** | 0,79 | **0,66** | 89 % | 94 % | +1,5 |
 | *autoguidance* + ruido en la etiqueta, 4 repeticiones | 18,4 | 0,78 | 0,66 ± 0,02 | 85 % | 90 % | +1,9 |
 | *referencia: parches reales* | – | 0,78 | 0,80 | 89 % | 95 % | – |
 
@@ -148,7 +148,7 @@ Otros resultados (todos explicados en el informe):
 |---|---|---|---|---|---|---|---|
 | UNet, guía clásica | 17,2 | 33,2 / 33,5 / 30,3 / 44,1 / 25,6 | 0,81 | 0,585 | 1,02 | 158 | 7,2 |
 | UNet, *autoguidance* | 15,4 | 27,2 / 27,5 / 26,5 / 36,6 / 24,7 | 0,80 | 0,64 | 1,02 | 158 | 7,2 |
-| **UNet, *autoguidance* + muestreo estocástico (entregada)** | **15,2** | pendiente (evaluación con 1 000 por patrón en curso) | 0,79 | **0,66** | 1,02 | 158 | 7,2 |
+| **UNet, *autoguidance* + muestreo estocástico (entregada)** | **15,2** | **26,6 / 27,6 / 26,9 / 35,6 / 24,3** | 0,79 | **0,66** | 1,02 | 158 | 7,2 |
 | DiT + REPA | 21,2 | 39,4 / 36,0 / 33,9 / 45,7 / 31,6 | 0,81 | 0,54 | 1,02 | 155 | 8,5 |
 | *suelo: reales frente a reales* | 6,7 | 27,8 / 24,0 / 28,3 / 39,2 / 14,0 | 0,78 | 0,80 | 1 | – | – |
 | objetivo del enunciado | < 25 | – | > 0,75 | > 0,65 | ≈ 1 | – | < 16 |
@@ -284,7 +284,7 @@ Archivos principales de `results/`:
 
 ## Limitaciones
 
-- El recall (0,66) supera el objetivo de 0,65 por poco: 0,657 en la peor de dos repeticiones.
+- El recall (0,66) supera el objetivo de 0,65 por poco: 0,657 en la peor de tres repeticiones.
 - Las pruebas de utilidad con una red entrenada desde cero, la memorización parche a parche y la comparación de
   solvers se hicieron con la guía clásica y con *autoguidance*, no con el muestreo estocástico entregado.
 - Las métricas comparan con los mismos parches con los que se entrenó; no hay un conjunto reservado.

@@ -43,7 +43,7 @@ POINTS = [  # etiqueta, color, fuentes del recall, conjunto en analisis_utilidad
      [("operating_points.json", "auto1.25_cads0.15"), ("replica_cads_mac/final_metrics.json", None),
       ("replica_cads_mac/operating_points.json", "auto1.25_cads0.15_s1"), ("barrido_cads_mac/operating_points.json", "auto1.25_cads0.15_s2")], "ruido_etiqueta"),
     ("autoguidance 1,25\n+ muestreo estocástico", "#2e8b57",
-     [("confirmacion_sde_mac/operating_points.json", "f_auto1.25_sde"), ("confirmacion_sde_mac/operating_points.json", "f_auto1.25_sde_s2")], "sde"),
+     [("confirmacion_sde_mac/operating_points.json", "f_auto1.25_sde"), ("confirmacion_sde_mac/operating_points.json", "f_auto1.25_sde_s2"), ("evaluacion_sde_mac/final_metrics.json", None)], "sde"),
 ]
 
 fig, ax = plt.subplots(figsize=(6.4, 4.2), dpi=200)
