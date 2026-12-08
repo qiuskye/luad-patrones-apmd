@@ -155,7 +155,7 @@ Otros resultados (todos explicados en el informe):
 | entregable del enunciado | dónde está |
 |---|---|
 | 1. Repositorio / notebook reproducible, con semilla fija | [`LUAD_generative_patches.ipynb`](LUAD_generative_patches.ipynb), `SEED = 1234`; prueba rápida y órdenes en este README y en [`docs/reproducir.md`](docs/reproducir.md) |
-| 2. Checkpoints entrenados | [release `modelo-v1`](../../releases/tag/modelo-v1): `generator_unet_fm_ema.zip` |
+| 2. Checkpoints entrenados | [release `modelo-v1`](https://github.com/qiuskye/luad-patrones-apmd/releases/tag/modelo-v1): `generator_unet_fm_ema.zip` |
 | 3. Galería: 200 parches por patrón (1 000 imágenes) | release `modelo-v1`: `gallery_unet_fm.zip` |
 | 4. Informe técnico (4–6 páginas) con tabla y análisis crítico | [`docs/informe_final.pdf`](docs/informe_final.pdf), 6 páginas |
 
@@ -282,7 +282,7 @@ scripts de diagnóstico aparte, están en [`docs/reproducir.md`](docs/reproducir
 
 ## Modelo entrenado y galería
 
-Los archivos grandes no caben en git y están en la [release `modelo-v1`](../../releases/tag/modelo-v1):
+Los archivos grandes no caben en git y están en la [release `modelo-v1`](https://github.com/qiuskye/luad-patrones-apmd/releases/tag/modelo-v1):
 
 | archivo | contenido |
 |---|---|
