@@ -22,7 +22,7 @@ objetivo de rebalancear conjuntos de datos en los que los patrones de alto grado
 3. Compresión al espacio latente con el VAE de Stable Diffusion (congelado, factor 8 → 32×32×4) en las ocho simetrías de cada parche, y medición del *suelo* de reconstrucción con dos decoders (el original y uno afinado en patología); se usa el de menor KID.
 4. Piloto 2×2 a igual tiempo de GPU, {UNet, DiT} × {DDPM, flow matching}, con selección por ranking agregado (`RUN_PILOT`). En nuestras ejecuciones gana la **UNet con flow matching**, que es el modelo entregado y el valor por defecto de `CFG["MODEL"]`.
 5. Entrenamiento largo con precisión mixta (FP16), acumulación de gradiente, EMA, classifier-free guidance, KID de seguimiento y checkpoints retomables. Opcional: alineación REPA del DiT con Phikon-v2 (`REPA`).
-6. Barrido de la guía (escala, intervalo y autoguidance), generación de 1 000 parches por patrón para las métricas y galería de 200 por patrón. Métricas: FID y KID global y por patrón con su suelo real-vs-real, distancia de Fréchet con Phikon-v2, precision/recall de manifold, DCR relativo y *profiling* (img/s, VRAM pico).
+6. Barrido de la guía (escala, intervalo y autoguidance), generación de 1 000 parches por patrón para las métricas y galería de 200 por patrón. La evaluación final y la galería usan el punto entregado, `CFG["FINAL_POINT"]`: autoguidance 1,25 con integrador estocástico (el único que cumple los cuatro objetivos); con `None` se usa el que elija el barrido. Métricas: FID y KID global y por patrón con su suelo real-vs-real, distancia de Fréchet con Phikon-v2, precision/recall de manifold, DCR relativo y *profiling* (img/s, VRAM pico).
 7. Utilidad diagnóstica con un clasificador entrenado con y sin sintéticos, separando por ROI (`RUN_UTILITY`), y ablaciones (`RUN_ABLATIONS`): calidad frente a coste de muestreo, memorización, micropapilar escaso, coherencia de etiqueta y sonda lineal.
 
 **Uso.** En Kaggle, añadir `trainset.zip` como dataset y ejecutar todo; en Colab, subirlo a Drive y ajustar `CFG["DATA_PATH"]`. Si la sesión se corta, volver a ejecutar: el notebook retoma desde el último checkpoint. `CFG["SMOKE_TEST"] = True` recorre todo el flujo con datos sintéticos en minutos (sirve para validar el código en CPU). Las variantes de los experimentos se generan con `python tools/make_notebook.py --set CLAVE=VALOR` (ver README).
@@ -158,7 +158,7 @@ CFG = {
     # Autoguidance (Karras et al. 2024): en vez de guiar con la rama sin etiqueta, se guia con una version peor del
     # mismo modelo condicional (aqui, la misma red entrenada solo unos minutos): v = v_guia + w (v - v_guia).
     # Empuja hacia donde el modelo bueno y el malo discrepan sin recortar la diversidad. 0 minutos = desactivado.
-    "AUTOGUIDANCE_MINUTES": 0.0,
+    "AUTOGUIDANCE_MINUTES": 12.0,
     "AUTOGUIDANCE_SCALES": (1.5, 2.0, 2.5),
     # Puntos de muestreo adicionales que se evaluan con el mismo N que el modelo final (el barrido usa pocas
     # muestras y precision/recall dependen de N). Cada uno: (nombre, escala, t_max, usa_autoguidance) y, opcional,
@@ -169,7 +169,9 @@ CFG = {
     # Punto de muestreo de la evaluacion final y de la galeria, fijado a mano: (escala, t_max, usa_autoguidance[, opciones]),
     # con las mismas opciones que OPERATING_POINTS, p. ej. (1.25, 1.0, True, {"cads": (0.5, 0.9, 0.15)}).
     # None = el que elija el barrido. Sirve para entregar un punto elegido con N completo (OPERATING_POINTS).
-    "FINAL_POINT": None,
+    # El valor por defecto es el punto entregado: autoguidance 1,25 con el integrador estocastico ("sde"), que es el
+    # unico que cumple los cuatro objetivos del enunciado con 2 790 sinteticos (informe, tabla 3).
+    "FINAL_POINT": (1.25, 1.0, True, {"solver": "sde"}),
     "OP_KEEP_IMAGES": False,                      # True: no borra las imagenes de cada punto (para medir despues su coherencia de etiqueta)
     "OP_GEN_PER_CLASS": None,                     # sinteticos del patron mas frecuente en cada punto; None = EVAL_GEN_PER_CLASS
     "SWEEP_SAMPLES_PER_CLASS": 100,
@@ -1291,6 +1293,10 @@ for g in CFG["GUIDANCE_SWEEP"]:
         SWEEP[key].update({"guidance": float(g), "t_max": float(tm), "img_per_s": ips, "autoguidance": False})
 GUIDE = None
 GUIDE_DIR = OUT / "checkpoints" / f"guide_{WINNER}"
+_fp = CFG["FINAL_POINT"]
+if _fp and ((BEST_OBJECTIVE == "ddpm" and len(_fp) > 3 and (_fp[3].get("solver") == "sde" or _fp[3].get("cads") is not None)) or (_fp[2] and CFG["AUTOGUIDANCE_MINUTES"] <= 0)):
+    print("FINAL_POINT no es aplicable a este modelo (SDE y CADS son solo de flow matching; autoguidance necesita AUTOGUIDANCE_MINUTES > 0): se usa el punto que elija el barrido.")
+    CFG["FINAL_POINT"] = None
 if CFG["AUTOGUIDANCE_MINUTES"] > 0 and (SWEEP or any(p[3] for p in CFG["OPERATING_POINTS"]) or (CFG["FINAL_POINT"] and CFG["FINAL_POINT"][2])):
     if (GUIDE_DIR / "config.json").exists():       # guia de una ejecucion anterior (PREV_OUTPUT)
         GUIDE = type(MODEL).from_pretrained(GUIDE_DIR).to(DEVICE).eval(); guide_state = {"step": None}

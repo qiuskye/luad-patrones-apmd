@@ -22,6 +22,26 @@ sólido**.
 | **Lo que medimos y no pedía el enunciado** | Qué valores dan las métricas con datos reales (el recall entre parches reales es 0,80, no 1), si los parches sirven para entrenar un clasificador, si se respeta el grado clínico y dónde se va el tiempo en la GPU. |
 | **Cómo comprobar que funciona** | Una prueba de 5 minutos en CPU, sin datos, recorre todo el código (más abajo). |
 
+## Qué se entrega en Moodle y qué hay además en GitHub
+
+El zip de Moodle es una copia de este repositorio (<https://github.com/qiuskye/luad-patrones-apmd>) con todo lo
+necesario para ejecutar y probar el código. Lo que no cabe en un zip pequeño está en GitHub.
+
+| | zip de Moodle | repositorio de GitHub | release `modelo-v1` de GitHub |
+|---|---|---|---|
+| Código principal: `LUAD_generative_patches.ipynb` (y el mismo código como `LUAD_generative_patches.py`, ya convertido) | sí | sí (el `.py` se obtiene con una orden, ver abajo) | – |
+| `requirements.txt`, `tools/` (generador del notebook y scripts de comprobación) y `experimentos/` | sí | sí | – |
+| Informe de 6 páginas, este README y `docs/reproducir.md` | sí | sí | – |
+| `results/`: todas las cifras en JSON y las figuras | sí | sí | copia en `results.zip` |
+| Modelo entrenado (159 MB) | no | no | `generator_unet_fm_ema.zip` |
+| Galería de 1 000 parches generados (130 MB) | no | no | `gallery_unet_fm.zip` |
+| Galerías de comparación, transformer, modelo de 85 000 pasos y estado completo del entrenamiento (1,7 GB) | no | no | resto de archivos (tabla [más abajo](#modelo-entrenado-y-galería)) |
+| Historial de cambios | no | sí | – |
+| Datos de ANORAK (`trainset.zip`) | no | no | no: son los del enunciado |
+
+En resumen: **con el zip se puede leer, ejecutar y probar todo el código**; **GitHub añade el modelo ya entrenado, la
+galería y los pesos de los experimentos**, para no tener que entrenar 6,5 horas antes de ver un resultado.
+
 ## Por dónde empezar
 
 | si quiere… | vaya a… |
@@ -31,6 +51,8 @@ sólido**.
 | comprobar en 5 minutos que el código funciona | apartado [Prueba rápida](#1-prueba-rápida-sin-gpu-y-sin-datos-unos-5-minutos) de este README |
 | repetir el entrenamiento completo | apartado [Ejecución completa](#2-ejecución-completa-gpu-t4-unas-8-horas) |
 | repetir un experimento concreto del informe | [`docs/reproducir.md`](docs/reproducir.md) |
+| saber qué va en el zip de Moodle y qué hay solo en GitHub | apartado anterior |
+| ver qué hicimos además de lo pedido | apartado [Lo que hicimos además de lo pedido](#lo-que-hicimos-además-de-lo-pedido) |
 | ver las cifras tal como salieron | carpeta [`results/`](results/) (archivos JSON) |
 
 ## Qué hace el código, paso a paso
@@ -141,11 +163,11 @@ Otros resultados (todos explicados en el informe):
 
 | métrica del enunciado | dónde verla | cifras en |
 |---|---|---|
-| 1. FID global y por patrón | informe, tablas 3 y 4 | `results/final_metrics.json` (`fid`, `per_class`) |
-| 2. Precision | informe, tabla 3 | `results/final_metrics.json`, `results/operating_points.json` |
-| 3. Recall | informe, tabla 3 y apartado 5.3 | los mismos, más `results/diagnostico_recall.json` |
-| 4. DCR relativo (no memorización) | informe, tabla 3 y apartado 5.6 | `results/final_metrics.json` (`dcr_ratio`), `results/ablations.json` |
-| Utilidad diagnóstica | informe, apartado 5.6 | `results/diagnostic_utility.json`, `results/ablations.json` |
+| 1. FID global y por patrón | informe, tablas 3 y 4 | `results/evaluacion_sde_mac/final_metrics.json` (`fid`, `per_class`) |
+| 2. Precision | informe, tabla 3 | el mismo archivo (`precision`) y `results/confirmacion_sde_mac/operating_points.json` (otras dos semillas) |
+| 3. Recall | informe, tabla 3 y apartado 5.3 | los mismos (`recall`), más `results/diagnostico_recall.json` |
+| 4. DCR relativo (no memorización) | informe, tabla 3 y apartado 5.6 | `results/evaluacion_sde_mac/final_metrics.json` (`dcr_ratio`) y `ablations.json` de esa carpeta |
+| Utilidad diagnóstica | informe, apartado 5.6 | `results/evaluacion_sde_mac/diagnostic_utility.json`, `results/analisis_utilidad.json` |
 
 ***Profiling* y aceleración en GPU**
 
@@ -157,6 +179,22 @@ Otros resultados (todos explicados en el informe):
 | Precisión mixta (FP16) | usada al entrenar; casi duplica la velocidad frente a FP32 | informe 5.7; `results/profiling_t4.json` |
 | Acumulación de gradiente | implementada (`GRAD_ACCUM`); no hizo falta porque el lote de 64 cabe en memoria | notebook |
 | EMA de los pesos | usada; el modelo entregado son los pesos EMA | notebook |
+
+### Lo que hicimos además de lo pedido
+
+| añadido | para qué sirve | dónde |
+|---|---|---|
+| Referencias con datos reales para cada métrica (FID, precision y recall entre parches reales; y tras pasar solo por el autoencoder) | saber qué valor es alcanzable: el recall entre reales es 0,80, no 1 | informe 5.1 y 5.3; `results/operating_points.json`, `results/diagnostico_vae.json` |
+| Comparación a igual tiempo de GPU de dos redes y dos formas de entrenar (piloto) | elegir el modelo con datos | informe 5.2; `results/pilot_results.json`, `results/piloto/` |
+| Transformer alineado con un modelo de patología (REPA) y su control | comprobar si acelera el entrenamiento: por paso sí, por minuto no | informe 5.4; `results/repa/`, `results/control_dit_mac/` |
+| Cuatro formas de generar con el mismo modelo (guía clásica, *autoguidance*, muestreo estocástico, ruido en la etiqueta) | es lo que lleva el recall por encima del objetivo | informe 5.3; `results/confirmacion_sde_mac/`, `results/evaluacion_sde_mac/`, `results/barrido_cads_mac/` |
+| «Patrón correcto» y «grado correcto» de los parches generados | comprobar que cada parche es del patrón que se pidió | informe 5.3; `results/analisis_utilidad.json` |
+| Utilidad para entrenar un clasificador, también con micropapilar escaso | la motivación clínica del ejercicio | informe 5.6; `results/analisis_utilidad.json`, `results/evaluacion_sde_mac/` |
+| Búsqueda de copias parche a parche | completar el DCR | informe 5.6; `results/evaluacion_sde_mac/ablations.json` |
+| Distancia con un modelo de patología (Phikon-v2), además de la de Inception | Inception no está entrenado con histología | informe, tabla 3 |
+| Repeticiones con semillas distintas de los puntos importantes | no fiarse de una sola medida | informe, tabla 3; `results/replica_*`, `results/confirmacion_sde_mac/` |
+| Desglose de tiempos en la T4 y descompresión en FP16 | saber dónde se va el tiempo | informe 5.7; `results/profiling_t4.json`, `results/validacion_fp16.json` |
+| Entrenamiento continuado hasta 85 000 pasos | ver si entrenar más ayuda (un poco) | este README; `results/entrenamiento_adicional/` |
 
 **Tabla resumen** (la misma evaluación para todas las opciones; FID por patrón con 1 000 parches generados de cada uno)
 
@@ -206,11 +244,38 @@ Hace falta `trainset.zip`, el archivo de datos de ANORAK del enunciado (no se in
 | Google Colab | Subir `trainset.zip` a Drive, poner su ruta en `CFG["DATA_PATH"]` y ejecutar todo. |
 | Ordenador propio con GPU | Dejar `trainset.zip` junto al notebook y ejecutarlo; escribe en `./work` y `./output_local`. |
 
-Con la configuración por defecto hace el piloto (48 min), entrena 390 min el modelo ganador y lo evalúa. Si la
+Con la configuración por defecto hace el piloto (48 min), entrena 390 min el modelo ganador, entrena 12 min el
+modelo guía de *autoguidance* y evalúa con la forma de generar entregada (`CFG["FINAL_POINT"]`: *autoguidance* 1,25
+con muestreo estocástico). Si la
 sesión se corta, en Colab o en local basta volver a ejecutar; en Kaggle hay que pasarle la salida anterior (está
 explicado en [`docs/reproducir.md`](docs/reproducir.md)). Las semillas son fijas (`SEED = 1234`).
 
-### 3. Experimentos concretos del informe
+### 3. Solo generar parches con el modelo ya entrenado
+
+Para ver parches sin entrenar nada: descargar de la release `generator_unet_fm_ema.zip` (o directamente la galería,
+`gallery_unet_fm.zip`). El modelo se carga como se indica en [Modelo entrenado y galería](#modelo-entrenado-y-galería).
+Para repetir la evaluación entregada sin reentrenar se usa `estado_entrenamiento_unet_fm.zip` como salida anterior
+(`PREV_OUTPUT`), como hace `experimentos/LUAD_afinado_colab.ipynb`.
+
+### 4. Scripts de comprobación (`tools/`)
+
+Todos se lanzan desde la raíz del repositorio. Los que comparan imágenes necesitan la carpeta de parches reales que
+el notebook deja en `work/real_eval` y una carpeta de parches generados (por ejemplo, la galería descomprimida).
+
+| script | qué hace | orden |
+|---|---|---|
+| `make_notebook.py` | genera el notebook; con `--set CLAVE=VALOR` genera una variante | `python tools/make_notebook.py` |
+| `analisis_utilidad.py` | «patrón correcto», «grado correcto», utilidad y cobertura con 10 repartos | `python tools/analisis_utilidad.py work/real_eval salida.json cache nombre=carpeta_generados` |
+| `coherencia_etiqueta.py` | «patrón correcto» con un solo reparto (rápido) | `python tools/coherencia_etiqueta.py work/real_eval carpeta_generados salida.json` |
+| `diagnostico_recall.py` | precision y recall entre parches reales, recall por patrón, color | `python tools/diagnostico_recall.py work/real_eval carpeta_generados salida.json` |
+| `diagnostico_vae.py` | cuánto se pierde solo por comprimir y descomprimir | `python tools/diagnostico_vae.py work/real_eval salida.json 2000` |
+| `profiling_t4.py` | desglose de tiempos y memoria del modelo (pensado para una T4) | `python tools/profiling_t4.py salida.json` |
+| `validar_fp16.py` | comprueba que descomprimir en FP16 da las mismas imágenes | `python tools/validar_fp16.py latentes.pt salida.json` (los latentes están en `output_local/latents/`) |
+| `make_figures.py`, `fig_recall_etiqueta.py`, `make_grid.py` | figuras del informe a partir de `results/` | `python tools/make_figures.py --run "UNet + FM=results" --out docs/figures`; `python tools/fig_recall_etiqueta.py`; `python tools/make_grid.py work/real_eval carpeta_generados salida.png` |
+| `build_pdf.py` | genera el PDF del informe a partir de `docs/informe_final.md` | `python tools/build_pdf.py` |
+| `kaggle_run.sh` | lanza el notebook en Kaggle desde la terminal | ver `docs/reproducir.md` |
+
+### 5. Experimentos concretos del informe
 
 Cada experimento es el mismo notebook con alguna opción de `CFG` cambiada. La orden exacta de cada uno, y los
 scripts de diagnóstico aparte, están en [`docs/reproducir.md`](docs/reproducir.md).
@@ -272,8 +337,9 @@ Archivos principales de `results/`:
 
 | archivo | qué contiene |
 |---|---|
-| `final_metrics.json` | métricas del modelo entregado, globales y por patrón, y *profiling* |
-| `operating_points.json` | las distintas formas de generar, evaluadas con el conjunto grande |
+| `evaluacion_sde_mac/final_metrics.json` | **métricas de lo entregado** (*autoguidance* + muestreo estocástico), globales y por patrón |
+| `final_metrics.json` | la primera evaluación del mismo modelo en la T4, con la guía clásica; de aquí sale el *profiling* |
+| `operating_points.json`, `confirmacion_sde_mac/` | las distintas formas de generar, evaluadas con el conjunto grande |
 | `analisis_utilidad.json` | patrón y grado correctos, utilidad para un clasificador y cobertura de cada forma de generar (10 repartos) |
 | `coherencia_etiqueta_*.json` | «patrón correcto» con un solo reparto (primera medida) |
 | `pilot_results.json` | el piloto de 12 minutos |

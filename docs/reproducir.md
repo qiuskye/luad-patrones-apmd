@@ -7,6 +7,11 @@ Este documento es para quien quiera repetir un experimento concreto. Para una pr
 
 Cada experimento es una variante del mismo notebook, generada con `--set` (antes, `mkdir -p work`):
 
+Desde el 8 de diciembre el notebook evalúa por defecto con el punto entregado (`AUTOGUIDANCE_MINUTES=12.0` y
+`FINAL_POINT=(1.25, 1.0, True, {'solver': 'sde'})`). Las ejecuciones de esta tabla son anteriores y dejaban que el
+barrido eligiera el punto: para repetirlas tal cual hay que añadir `--set FINAL_POINT=None` (y
+`--set AUTOGUIDANCE_MINUTES=0.0` en las que no lo fijan).
+
 | experimento | orden |
 |---|---|
 | Modelo entregado (UNet + FM, 390 min) | `python tools/make_notebook.py` |
