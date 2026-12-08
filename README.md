@@ -104,7 +104,7 @@ Otros resultados (todos explicados en el informe):
 | pregunta | respuesta |
 |---|---|
 | ¿Qué red y qué entrenamiento funcionan mejor con pocos datos? | La UNet con *flow matching*. Llega en 63 minutos a la calidad que el transformer alcanza en 259. |
-| ¿Sirven los parches generados para entrenar un clasificador? | Como aumento general sí, en todas las pruebas. Para suplir un patrón escaso (micropapilar) ayudan poco: +5 puntos de recall con un clasificador sobre un modelo de patología ya entrenado, y un resultado inestable (ninguna mejora en una ejecución, mejora clara en otra) con una red entrenada desde cero. |
+| ¿Sirven los parches generados para entrenar un clasificador? | Como aumento general sí, en todas las pruebas. Para suplir un patrón escaso (micropapilar) ayudan poco: +5 puntos de recall con un clasificador sobre un modelo de patología ya entrenado, y un resultado inestable (ninguna mejora en una ejecución, mejora clara en otras dos) con una red entrenada desde cero. |
 | ¿Copia el modelo los parches de entrenamiento? | No encontramos copias. |
 | ¿Dónde se va el tiempo? (*profiling* en T4) | Entrenar: 158 imágenes/s y 7,2 GB de memoria; la precisión mixta (FP16) casi duplica la velocidad. Generar: 2,8 imágenes/s, y la mitad de ese tiempo es descomprimir, no la red; descomprimir en FP16 es 2,5 veces más rápido (opción `DECODE_FP16`). |
 
@@ -234,7 +234,10 @@ unet = UNet2DModel.from_pretrained("generator_unet_fm_ema")   # carpeta descompr
 │   ├── piloto/                     # piloto de seis configuraciones
 │   ├── control_dit_mac/            # transformer sin REPA (ejecución parcial)
 │   ├── replica_cads_mac/           # repeticiones de autoguidance + ruido en la etiqueta
-│   └── replica_autoguidance_mac/   # repetición de autoguidance (evaluación entregada)
+│   ├── replica_autoguidance_mac/   # repetición de autoguidance
+│   ├── confirmacion_sde_mac/       # muestreo estocástico: cribado y dos semillas a tamaño completo
+│   ├── evaluacion_sde_mac/         # evaluación completa del punto entregado (tercera semilla, utilidad, memorización)
+│   └── evaluacion_autoguidance_mac/ # la misma evaluación completa con autoguidance
 └── tools/                          # utilidades
     ├── make_notebook.py            # genera el notebook y sus variantes
     ├── make_figures.py, make_grid.py, build_pdf.py     # figuras e informe
@@ -285,8 +288,8 @@ Archivos principales de `results/`:
 ## Limitaciones
 
 - El recall (0,66) supera el objetivo de 0,65 por poco: 0,657 en la peor de tres repeticiones.
-- Las pruebas de utilidad con una red entrenada desde cero, la memorización parche a parche y la comparación de
-  solvers se hicieron con la guía clásica y con *autoguidance*, no con el muestreo estocástico entregado.
+- La comparación de solvers (Euler frente a Heun) es de la ecuación determinista; el muestreo estocástico entregado
+  usa siempre 50 pasos.
 - Las métricas comparan con los mismos parches con los que se entrenó; no hay un conjunto reservado.
 - El generador ha visto los parches que luego sirven de test al clasificador del estudio de utilidad, así que esa
   mejora es optimista.
